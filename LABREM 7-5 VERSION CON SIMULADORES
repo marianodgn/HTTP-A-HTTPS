@@ -1,0 +1,4257 @@
+<?php
+/********
+ *
+ *
+ *   LABORATORIOS REMOTOS
+ *
+ *   VERSI N 3.4
+ *
+ *   21-6-2019
+ *   20-9-2019
+ *   9 -4 - 2026
+ *
+ *   Versi n con la tuber a ( Pipeline )
+ *
+ *
+ ******/
+
+
+session_start();
+
+require_once('password.php');
+require_once('funciones.php');
+
+
+
+
+$tiempo = $_GET['tuberia'];
+$clave = "";
+$horaTurno = 0;
+$mailAlumno = "";
+$ipAlumno   = "";
+$restante   = 10;
+$pasado   = 0;
+$estuve_validado = false;
+$ipActual = ip_cliente_servidor();
+$usarRedireccionamientoTurnosInterno = false;  //false: no redirecciona por vencimiento, turno gestionado externamente
+$usarValidacionIngresoInterna = false; // false: omite validaciones internas de usuario/turno (se valida externamente)
+
+if ( isset($_SESSION['multiple']) ) $clave  = $_SESSION['multiple'];
+if ( isset($_SESSION['turno']) )$horaTurno = $_SESSION['turno'];
+if ( isset($_SESSION['peaje']) ) $mailAlumno = $_SESSION['peaje'];
+if (isset($_SESSION['iden']) ) $ipAlumno = $_SESSION['iden'];
+if (isset($_SESSION['inter']) ) $estuve_validado = ( $_SESSION['inter']  != 0);
+if( $horaTurno > 0 ) {
+
+$restante = 3600 - (time() - $horaTurno);
+
+$pasado   = time() - $horaTurno;
+
+}
+
+
+
+$iguales = "NADA QUE VER";
+$saque = "%C2%A1Debe%20sacar%20un%20turno!";
+$saqtur = "%C2%A1Ingrese%20a%20la%20p%C3%A1gina%20de%20Turnos!";
+$otro   = "%C2%A1Usuario%20diferente!";
+$otraIP = "%C2%A1Otro%20Usuario%20ha%20intentado%20Ingresar%20al%20LAB-REM!";
+$salidaAUTO = "%C2%A1Ha%20expirado%20su%20tiempo%20en%20la%20p&aacute;gina!";
+$aclaraAUTO = "%C2%A1Se%20ha%20calculado%20su%20tiempo%20restante%20y%20este%20ha%20concluido!";
+$finalizo = "Su%20turno%20ha%20terminado";
+$finTurno = "Ha%20conclu%C3%ADdo%20el%20tiempo%20que%20usted%20solicit%C3%B3";
+$enuso = "El%20Laboratorio%20Remoto%20est%C3%A1%20en%20uso";
+$saquespere ="Saque%20un%20turno%20o%20espere%20el%20suyo";
+// $probableNoCerroSesion = "Es%20probable%20que%20no%20completaste%20tu%20tiempo%0D%0A%20o%20no%20cerraste%20correctamente%20la%20sesi%C3%B3n";
+$probableNoCerroSesion = "Sesi%C3%B3n%20Activa:%20no%20cerraste%20correctamente%20la%20sesi%C3%B3n";
+$temetistemal = "EL%20ingreso%20no%20puede%20realizarse%20directamente";
+$comotenesqueentrar = "Re-ingrese%20por%20el%20sistema%20de%20TURNOS";
+$nopuedeingresar = "%C2%A1NO%20PUEDE%20INGRESAR%20AL%20LABREMOTO!";
+$nohasidovalidado = "%C2%A1USTED%20NO%20HA%20SIDO%20RECONOCIDO%20COMO%20USUARIO!";
+
+
+
+header("X-Frame-Options: ALLOW-FROM http://cead-labremotos.fi.uba.ar/");
+
+$tiempo = $_GET['tuberia'];
+
+if( $tiempo == "complicadisima" ) {
+
+
+                          // Header( "HTTP/1.1 301 Moved Permanently" );
+                          // Header( "Location: http://157.92.49.58" );
+
+
+if(isset($_SESSION['labrem'])) {
+
+if( $_SESSION['labrem'] == "1" ) {
+// echo"<br>Laboratorio remoto iniciado no puede acceder";
+
+// sleep(10);
+
+//header('Location: http://nucleo.labremotos.fi.uba.ar/sesiones/salida.php');
+   }
+
+}
+
+$restante  = 7200;
+
+   //$_SESSION['labrem']="1";
+  // print_r($_SESSION);
+  // echo "<BR> LAB REM iniciado";
+
+
+
+
+// } else if (password_verify($clave, $tiempo)) {  // si tiempo ... ESTA ES LA IMPORTANTE!!
+
+} else if (!$usarValidacionIngresoInterna || password_verify($clave, $tiempo)) {  // validación interna opcional
+ 
+
+
+// As  viene la mano:
+// $horaTurno = $_SESSION['turno'];
+// $mailAlumno = $_SESSION['peaje'];
+// $ipAlumno = $_SESSION['iden'];
+
+
+$_SESSION['ULTIMA_ACTIVIDAD'] = $horaTurno;
+$_SESSION['mail_dire'] = $mailAlumno;
+
+// $pasado   = time() - $horaTurno;
+// $restante = 3600 + $horaTurno - time();
+// $ipActual = ip_cliente_servidor();
+
+/*
+echo '<BR>LABORATORIOS REMOTOS: ';
+echo '<BR>COINCIDEN->PAR&Aacute;METROS RECIBIDOS: ';
+echo '<BR>' . $clave;
+echo '<BR>' . $tiempo;
+echo '<br> tiempo consumido: ' . $pasado ;
+echo '<br> Tiempo restante: ' . $restante;
+*/
+
+//if( !$estuve_validado ) {
+if( $usarValidacionIngresoInterna && !$estuve_validado ) {
+
+
+
+header('Location: http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=8&comunica='.$temetistemal.'&concreta='.$comotenesqueentrar.'&babel='.$clave);
+//header( 'Refresh:3; url=http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=8&comunica='.$temetistemal.'&concreta='.$comotenesqueentrar.'&babel='.$clave, true, 303);
+
+}
+
+
+//if ( isset($_SESSION['ip_dire']) ) {
+if ( $usarValidacionIngresoInterna && isset($_SESSION['ip_dire']) ) {
+
+unset($_SESSION['multiple']);
+
+
+
+  if( $ipAlumno == $ipActual ) {
+
+
+//header('Location: http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=7&comunica='.$enuso.'&concreta='.$saquespere.'&babel='.$clave);
+header('Location: http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=7&comunica='.$enuso.'&concreta='.$probableNoCerroSesion.'&babel='.$clave);
+
+
+  } else {
+
+
+//header('Location: http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=1&comunica='.$otro.'&concreta='.$otraIP.'&babel='.$clave);
+header('Location: http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=7&comunica='.$enuso.'&concreta='.$saquespere.'&babel='.$clave);
+
+   }
+}
+
+if($usarRedireccionamientoTurnosInterno && time() > ($horaTurno + 3600) ) {
+
+unset($_SESSION['multiple']);
+header('Location: http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=6&comunica='.$finalizo.'&concreta='.$finTurno.'&babel='.$clave);
+
+ }
+
+/*
+if(  isset($_SESSION['ip_dire']) ) {
+
+unset($_SESSION['multiple']);
+header('Location: http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=7&comunica='.$enuso.'&concreta='.$saquespere.'&babel='.$clave);
+
+
+
+}
+*/
+
+$_SESSION['ip_dire'] = $ipActual;
+unset($_SESSION['inter']);
+
+
+  } else {
+
+session_destroy();
+/*
+
+
+$nopuedeingresar = " NO%20PUEDE%20INGRESAR%20AL%20LABREMOTO!";
+$nohasidovalidado = " USTED%20NO%20HA%20SIDO%20RECONOCIDO%20COMO%20USUARIO!";
+echo '<BR>  NO PUEDE INGRESAR AL LABREMOTO! ';
+echo '<BR>  USTED NO HA SIDO VALIDADO! ';
+
+
+header('Location: http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=8&comunica='.$temetistemal.'&concreta='.$comotenesqueentrar.'&babel='.$clave);
+
+ */
+
+
+
+if( isset($_SESSION['ip_dire']) ) unset($_SESSION['ip_dire']);
+$pasado = 0;
+$restante = 0;
+$tiempo = 0;
+$clave = "";
+
+header('Location: http://cead-labremotos.fi.uba.ar/sesiones/salida6.php?ejecuta=9&comunica='.$nopuedeingresar.'&concreta='.$nohasidovalidado .'%20u%20'. $otraIP . '&babel='.$clave);
+}
+
+
+
+
+
+
+echo "<!DOCTYPE html>";
+echo "<html> <head><title>Laboratorio Remoto - LEVA</title>";
+if ($usarRedireccionamientoTurnosInterno) {
+echo "<meta http-equiv=\"refresh\" content=\"" . $restante .  ";url=http://nucleo.labremotos.fi.uba.ar/sesiones/finalizo.php/\" />";
+}
+echo "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1, maximum-scale=1\">";
+echo "<link rel=\"stylesheet\" href=\"https://maxcdn.bootstrapcdn.com/bootstrap/3.4.0/css/bootstrap.min.css\">";
+echo "<link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css\">";
+echo '<link href="https://gitcdn.github.io/bootstrap-toggle/2.2.2/css/bootstrap-toggle.min.css" rel="stylesheet">';
+echo "<link href=\"http://nucleo.labremotos.fi.uba.ar/estilos/hdest.css\" rel=\"stylesheet\" type=\"text/css\">";
+echo "<link href=\"http://cead-labremotos.fi.uba.ar/perillas/css/super_perilla.css\" rel=\"stylesheet\" type=\"text/css\">";
+echo "<link rel=\"stylesheet\" href=\"http://cead-labremotos.fi.uba.ar/perillas/css/botonera.css\">";
+// echo "<link href=\"estilos/graficos.css\" rel=\"stylesheet\" type=\"text/css\">";
+//echo "<link rel=\"shortcut icon\" href=\"img/favicon3.ico\">";
+//echo "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=ISO-8859-1\">";
+echo "<link rel=\"shortcut icon\" href=\"img/favicon3.ico\">";
+echo "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=ISO-8859-1\">";
+echo '<style>
+body {
+  background: linear-gradient(180deg, #f4f7fb 0%, #eef2f7 100%);
+}
+.header {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+#textodesc1 {
+  background: linear-gradient(90deg, #e8f0ff 0%, #f5f9ff 50%, #e8f0ff 100%);
+  border-top: 1px solid #d8e4fb;
+  border-bottom: 1px solid #d8e4fb;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 4px 12px rgba(24, 50, 92, 0.12);
+  min-height: calc(2.2em + 0.5cm);
+  padding: 0.25cm 24px;
+  text-align: center;
+}
+#textodesc1 h4 {
+  margin: 0;
+  color: #123e80;
+  font-family: "Segoe UI", "Trebuchet MS", Arial, sans-serif;
+  font-size: 1.45em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 #fff, 0 0 14px rgba(42, 106, 216, 0.28);
+}
+#textodesc1 h3 {
+  margin: 6px 0 0;
+  color: #2a4f86;
+  font-family: "Segoe UI", "Trebuchet MS", Arial, sans-serif;
+  font-size: 1.03em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.IO_box_video,
+.IO_box_f,
+.IO_box_g {
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+.buttona,
+.buttonf,
+.buttonr {
+  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.buttona:hover,
+.buttonf:hover,
+.buttonr:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+  filter: brightness(1.02);
+}
+#frecuenciaFuente1Valor {
+  box-shadow: inset 0 1px 8px rgba(0, 0, 0, 0.18);
+  letter-spacing: 0.04em;
+}
+.site-footer {
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.2);
+}
+.labrem-tabs-wrap {
+  max-width: 1240px;
+  margin: 22px auto 0;
+  padding: 0 16px;
+}
+.labrem-tab-panel { display: none; }
+.labrem-tab-panel.active { display: block; animation: labremFadeIn .28s ease-in-out; }
+@keyframes labremFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.labrem-tabs-wrap .nav-tabs {
+  border-bottom: 0;
+  display: flex;
+  gap: 8px;
+}
+.labrem-tabs-wrap .nav-tabs > li {
+  float: none;
+}
+.labrem-tabs-wrap .nav-tabs > li > a {
+  border: 1px solid #d7dfeb;
+  border-radius: 10px;
+  color: #2a3b52;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin-right: 0;
+  padding: 10px 18px;
+  background: #ffffff;
+}
+.labrem-tabs-wrap .nav-tabs > li.active > a,
+.labrem-tabs-wrap .nav-tabs > li.active > a:focus,
+.labrem-tabs-wrap .nav-tabs > li.active > a:hover {
+  background: linear-gradient(120deg, #214f9c 0%, #2a6ad8 100%);
+  border-color: #2a6ad8;
+  color: #fff;
+}
+.labrem-theory-box {
+  background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+  border: 1px solid #dbe4f2;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(26, 44, 75, 0.15);
+  margin: 18px auto 24px;
+  max-width: 1240px;
+  padding: 26px;
+}
+.labrem-theory-box h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  color: #1f3556;
+  font-weight: 700;
+}
+.labrem-theory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 16px 0 6px;
+}
+.labrem-theory-card {
+  background: #ffffff;
+  border: 1px solid #dce6f5;
+  border-left: 4px solid #2d6cdf;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 18px rgba(22, 45, 79, 0.08);
+}
+.labrem-theory-card h4 {
+  margin-top: 0;
+}
+.labrem-theory-box ul,
+.labrem-theory-box ol {
+  margin-bottom: 12px;
+}
+.labrem-theory-note {
+  background: #fff9e8;
+  border: 1px solid #ffe0a3;
+  border-left: 4px solid #ffb300;
+  border-radius: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+}
+
+.labrem-theory-subtabs {
+  margin: 18px 0;
+  display: flex;
+  gap: 8px;
+}
+.labrem-theory-subtabs > li {
+  float: none;
+}
+.labrem-theory-subtabs > li > a {
+  font-weight: 600;
+  border: 1px solid #d4dfef;
+  border-radius: 999px;
+  color: #2b3f5c;
+  padding: 8px 16px;
+  background: #fff;
+}
+.labrem-theory-subtabs > li.active > a,
+.labrem-theory-subtabs > li.active > a:focus,
+.labrem-theory-subtabs > li.active > a:hover {
+  background: #eef4ff;
+  border-color: #2f67cc;
+  color: #1f4d9f;
+}
+.labrem-theory-section {
+  background: #ffffff;
+  border: 1px solid #d9e3f3;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 5px 14px rgba(26, 44, 75, 0.05);
+}
+.labrem-theory-section h4 {
+  margin-top: 0;
+}
+.labrem-theory-equation {
+  background: #edf4ff;
+  border: 1px solid #cddcf5;
+  border-left: 4px solid #2d6cdf;
+  border-radius: 10px;
+  color: #1f3556;
+  font-weight: 700;
+  margin: 8px 0 12px;
+  padding: 10px 14px;
+}
+</style>';
+
+
+/*
+
+<!-- include JQuery-->
+<!--
+                <script language="javascript" type="text/javascript" src="http://cead.fi.uba.ar/flot/jquery.js"></script>
+	        <script language="javascript" type="text/javascript" src="http://cead.fi.uba.ar/flot/jquery.flot.js"></script>
+
+
+
+
+
+<script type="text/javascript"> var tiempo = '<?php echo $_GET['tiempo'] ?>';  </script>
+
+--><script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+
+*/
+
+echo '<script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>';
+
+// <!-- JQuery script-->
+
+echo "<script type=\"text/javascript\">";
+echo " \n $(document).ready(function(){";
+echo "\n// alert(\"jQuery esta funcionando !!\");";
+echo "\n $(window).resize();";
+echo "\n$(window).resize();";
+echo "\nvar port;";
+echo "\nvar value;";
+echo "\n$(\".button\").click(function(){";
+echo "\nvalue=$(this).val();";
+echo "\nvalue = $(\"#action\").val();";
+echo "\nport=$(\"#com1\").val();";
+echo "\n$(\"#response\").hide(100);";
+echo "\n$.post('arduino.php',{message:value,port:port},function(response){";
+echo "\n$(\"#verRespuesta\").html(response).show(100);";
+echo "\n}); \n  });  \n });";
+
+echo "\n$('#formulario').submit(function () {";
+echo "\nGenerarDesorden();";
+echo "\nreturn false; \n  });";
+
+echo "\n$('#formondas').submit(function () {";
+echo "\nCalculaOndas();";
+echo "\nreturn false; \n });";
+
+echo "\n $(window).on('resize', function(){";
+echo "\nvar ven = $(this); //this = window";
+echo "\n // if (ven.height() >= 820) { /* ... */ }";
+echo "\n //if (ven.width() >= 1280) { /* ... */ }";
+
+echo "\nvar altoVentana =  ven.height();";
+echo "\nvar anchoVentana = ven.width();";
+
+echo "\nvar anchoContenido=anchoVentana-100; // Digamos...";
+echo "\nvar altoContenido = altoVentana-100;";
+echo "$(\".contenido\").css({\"width\":anchoContenido+\"px\"});";
+echo "$(\".contenido\").css({\"height\":altoContenido+\"px\"}); \n });  ";
+echo "\n </script>";
+ 
+
+
+           
+
+echo "\n<script type=\"text/javascript\">";
+
+echo "\nvar isChrome = false;";
+
+        //if (window.chrome) {
+        //    isChrome = true;
+        //}
+        ////////////////////////////////////////////////////////////////////////////////
+        // Par metros generales de la c mara
+        // Iniciando...
+        ////////////////////////////////////////////////////////////////////////////////
+
+
+        echo "\n var url = 'video.labremotos.fi.uba.ar:1794';\n";
+// Videostream user 11 for 1280 x 720 pixel, 12 for 640 x 352 pixel and 13 for 320 x 176 pixel resolution
+        echo "\n var streamnum = 11;";
+// Camera Username
+        echo "\n var name0 = 'alberto';\n";
+
+
+        echo "\n var password0 = 'leva2057';\n";
+        ////////////////////////////////////////////////////////////////////////////////
+        // Fin par metros de c mara IP HD
+        ////////////////////////////////////////////////////////////////////////////////
+
+
+
+    echo    "\n function body_onload(){ \n";
+    echo        "if (streamnum == 11) {\n";
+    echo            "document.getElementById('imgDisplay').src = 'http://' + url + '/tmpfs/snap.jpg?usr='+name0+'&pwd='+password0+'&'+(new Date()).getTime();";
+              // w = 1280; h = 720;
+    echo           "\nw = 640; h = 480;";
+    echo        "\n}";
+    echo        "\nelse if (streamnum == 12) {";
+    echo            "\ndocument.getElementById('imgDisplay').src = 'http://' + url + '/tmpfs/auto.jpg?usr='+name0+'&pwd='+password0+'&'+(new Date()).getTime();";
+    echo            "\nw = 640; h = 352;";
+    echo            "\ndocument.getElementById('videoMJPEG').style.width  = w + 'px';";
+    echo            "\ndocument.getElementById('videoMJPEG').style.height = h + 'px';";
+    echo        "\n}";
+    echo        "\nelse if (streamnum == 13) {\n";
+    echo            "document.getElementById('imgDisplay').src = 'http://' + url + '/tmpfs/auto.jpg?usr='+name0+'&pwd='+password0+'&'+(new Date()).getTime();\n";
+    echo            "w = 320; h = 176;\n";
+    echo            "document.getElementById('videoMJPEG').style.width  = w + 'px';\n";
+    echo            "document.getElementById('videoMJPEG').style.height = h + 'px';\n";
+    echo       " }\n";
+    echo    "} \n";
+    echo    "\n function load_video(){ \n";
+    echo        'window.status=" ";';
+    echo        'setTimeout("reload_image()",40);';
+    echo    "\n } \n";
+    echo    "\nfunction reload_image(){ \n";
+    echo        "\nvar xx = new Image();\n";
+    echo        "\nif (streamnum == 11) {\n";
+    echo            "\nxx.src = 'http://' + url + '/tmpfs/snap.jpg?usr='+name0+'&pwd='+password0+'&'+(new Date()).getTime();\n";
+    echo        "\n}\n";
+    echo        "\nelse if (streamnum == 12) {\n";
+   echo            "xx.src = 'http://' + url + '/tmpfs/auto.jpg?usr='+name0+'&pwd='+password0+'&'+(new Date()).getTime();\n";
+    echo       " }\n";
+    echo        "else if (streamnum == 13) {\n";
+    echo            "xx.src = 'http://' + url + '/tmpfs/auto.jpg?usr='+name0+'&pwd='+password0+'&'+(new Date()).getTime();\n";
+     echo        "}\n";
+    echo        "document.getElementById(\"imgDisplay\").src = xx.src; ";
+   echo        "window.status=\" \";";
+    echo    "\n}\n";
+/*
+ *
+ *
+ *
+ *
+ */
+
+
+echo "\n</script>";
+?>
+
+
+<script type="text/javascript">
+   
+
+
+var vvlaser = true;
+var vvred = false;
+var vvredmas = false;
+var vvredmenos = false;
+var vvfuente1 = true;
+var vvfuente2 = true;
+var frecuenciaFuente1Valores = [103,155,205,255,305,357,404,457,506,560,608,662,711,764,807,861,915,958,1012,1066,1120,1163,1217,1270,1314,1367,1421,1464,1529,1572,1615];
+var frecuenciaFuente1IndiceInicial = frecuenciaFuente1Valores.indexOf(506);
+if (frecuenciaFuente1IndiceInicial < 0) frecuenciaFuente1IndiceInicial = 0;
+var frecuenciaFuente1Indice = -1;
+var frecuenciaFuente1Memoria = -1;
+var vvembolomas = false;
+var vvembolomenos = false;
+var vvembolomenospasos = false;
+var vvembolomaspasos = false;
+var vexperiencia = "lee";
+// var objetoGrafico;
+
+
+
+
+// $(document).ready(function() {    Mr. DOM
+
+
+
+
+
+
+/*---- Definimos los puertos -----*/
+/*
+document.getElementById('com1').value = 'ttyUSB0';
+document.getElementById('com2').value = 'ttyACM0';
+document.getElementById('vtiempito').value = vactual;
+*/
+
+// seleccionaKundt();
+
+
+/*----- Por defecto definimos el apagado del l ser -------*/
+
+// button_press("on");
+
+// 'use strict';
+
+ // Botones para comandos:
+
+/*
+$('.c-pp').click(function(){
+// $('.c-pp').on('click', function() {
+     $(this).toggleClass('is-play');
+     return false;
+   });
+
+$('.botones').click(function(){
+// $('.botones').on('click', function() {
+     $(this).toggleClass('pausado');
+     return false;
+   });
+*/
+
+/*
+var puerto;
+var valor;
+$("#vlaser").click(function(){
+ // alert("Click en Laser");
+ valor=$(this).val();
+ valor = $("#action").val();
+ puerto=$("#com1").val();
+ $("#verRespuesta").hide(100);
+ $.post('arduino.php',{message:valor,port:puerto},function(respuesta){
+ $("#verRespuesta").html(respuesta).show(100);
+ });
+    });
+
+*/
+
+// Ahora con los ID de botones: los id's son  nicos, no se repiten como los class...
+
+/*
+$('#vlaser').click(function(){
+// $('#vlaser').on('click', function() {
+
+     if( vvlaser) {
+     vvlaser = false;
+     button_press("on");
+     alert("cierto");
+
+} else {
+
+vvlaser= true;
+alert("falso");
+button_press("off");
+
+}    
+ alert("no entro al IF");
+ return false;
+     
+   });
+*/
+
+
+// Va a la siguiente RED
+
+/*
+
+$('#vred').on('click', function() {
+
+     
+     // button_press("re");
+     enviarComandosDirectos( "av" );
+
+     
+   });
+
+
+// Ajuste de la red
+
+
+$('#vredmenos').on('click', function() {
+
+     
+     // button_press("ad");
+        enviarComandosDirectos( "at" );
+
+
+     
+   });
+
+$('#vredmas').on('click', function() {
+
+     
+     // button_press("at");
+     enviarComandosDirectos( "ad" );
+
+     
+   });
+
+
+// Fuente nro 1
+
+
+$('#vfuente1').on('click', function() {
+
+     if( vvfuente1) {
+     vvfuente1 = false;
+     // button_press("onda");
+     enviarComandosDirectos( "onda" );
+
+} else {
+
+vvfuente1= true;
+
+// button_press("ondc");
+enviarComandosDirectos( "ondc" );
+
+}    
+     
+   });
+
+// Fuente nro 2
+
+$('#vfuente2').on('click', function() {
+
+     if( vvfuente2) {
+     vvfuente2 = false;
+     // button_press("ondb");
+     enviarComandosDirectos( "ondb" );
+
+} else {
+
+vvfuente2= true;
+
+// button_press("ondd");
+enviarComandosDirectos( "ondd" );
+
+}    
+     
+   });
+
+// Embolo mueve de  a un paso...
+
+
+$('#vembolomenos').on('click', function() {
+
+     
+     // button_press("avem");
+        enviarComandosDirectos( "avem" );
+
+
+     
+   });
+
+$('#vembolomas').on('click', function() {
+
+     
+     // button_press("reem");
+     enviarComandosDirectos( "reem" );
+
+     
+   });
+
+
+// Embolo mueve de  a tres pasos...
+
+
+$('#vembolomenos').on('click', function() {
+
+var kas;
+     
+     for( kas = 0; kas < 3; kas++) enviarComandosDirectos( "avem" );
+
+
+     
+   });
+
+$('#vembolomas').on('click', function() {
+
+     
+     for(  kas = 0; kas < 3; kas++) enviarComandosDirectos( "reem" );
+
+
+     
+   });
+
+*/
+
+
+
+// $(window).trigger('resize');
+// location.reload(false);
+// $("#caja_de_comandos").load(location.href + " #caja_de_comandos");
+// $("#caja_de_comandos").load(" #caja_de_comandos");
+// $("#caja_de_comandos").load(document.URL + " #caja_de_comandos");
+
+  //   });
+
+/*
+
+ $('#seleccionaExperiencia').change(function() {
+
+
+     // $('#console-event').html('Toggle: ' + $(this).prop('checked'))
+
+if( $(this).prop('checked') ) {
+
+seleccionaKundt();
+
+document.getElementById("seleccionaExperiencia").checked = false;
+
+
+}
+else {
+
+seleccionaOndas();
+
+$(this).prop('checked') = true;
+
+
+}
+    });
+ */
+
+// });
+   
+
+
+
+ 
+
+
+	$(function() {
+
+// document.getElementById('verRespuesta').innerHTML = <?php echo $horaTurno; ?>;
+
+
+document.getElementById('com1').value = 'ttyUSB0';
+document.getElementById('com2').value = 'ttyACM0';
+document.getElementById('vtiempito').value = vactual;
+
+
+
+
+
+var objetoGrafico = {
+			series: {
+                color: vcolor,
+                // below: 300,
+                shadowSize: 0,	// Drawing is faster without shadows
+                
+                /* threshold: {
+					below: vumbral,
+					color: "rgb(200, 20, 30)"
+				},
+				lines: {
+					steps: true
+				}
+                            */
+
+			},
+			yaxis: {
+				min: 0,
+				max: vescy,
+                                  //transform: function (v) { return (1023-v) ; },  
+                                  // inverseTransform: function (v) { return (1023-v); }
+                                axisLabel: etiquetaEjeY,
+                                axisLabelUseCanvas: true,
+                                axisLabelColour: '#00ff00'  
+			},
+			xaxis: {
+				                        show: true,
+                                min: 0,
+                                max: vescx,
+                                axisLabel: etiquetaEjeX,
+                                axisLabelUseCanvas: true,
+                                axisLabelColour: '#0000ff'  
+			},
+                        grid: {
+				 // backgroundColor: vfondo,
+                                 backgroundColor: { colors: [ vfondo2, vfondo ] },
+				
+				},
+
+
+
+                      
+		}
+
+
+// Tuvimos que pasarlas aqu ... que vas a hacer...
+// EL SIGUIENTE BLOQUE SE AGREGA POR COMPLETO EL 17/4 POR GONZA PARA HACER FUNCIONAR LOS EJES AL CAMBIAR DE EXPERIENCIA//
+function aplicaConfigEjesSegunExperiencia() {
+  var tituloExperiencia ="INTERFERENCIA - DIFRACCI&Oacute;N";
+  if (vexperiencia == "kun") {
+    etiquetaEjeX = "Tiempo [us]";
+    etiquetaEjeY = "Amplitud";
+    tituloExperiencia = "TUBO DE KUNDT";
+    objetoGrafico.xaxis.axisLabel = "Tiempo [us]";
+    objetoGrafico.yaxis.axisLabel = "Amplitud";
+    objetoGrafico.xaxis.min = 0; 
+    objetoGrafico.xaxis.max = 4000;
+    objetoGrafico.yaxis.min = -100;
+    objetoGrafico.yaxis.max = 1200;
+    objetoGrafico.yaxis.tickFormatter = null;
+    vescx = 4000;
+    vescy = 1200;
+  } else {
+    etiquetaEjeX = "Distancia [mm]";
+    etiquetaEjeY = "Intensidad";
+    objetoGrafico.xaxis.axisLabel = "Posicion relativa [mm]";
+    objetoGrafico.yaxis.axisLabel = "Intensidad [%]";
+    objetoGrafico.xaxis.min = 0; //agregado 17/4/26
+    objetoGrafico.xaxis.max = 501;
+    objetoGrafico.yaxis.min = 0;
+    objetoGrafico.yaxis.max = 1100;
+    objetoGrafico.yaxis.tickFormatter = function() {return"";};
+    vescx = 501;
+    vescy = 1100;
+  }
+    document.getElementById("actualizaEscalaX").value = vescx;  //agregado 17/4/26
+    document.getElementById("actualizaEscalaY").value = vescy; //agregado 17/4/26
+    document.getElementById("vescalitaX").innerHTML = vescx.toString();  //agregado 17/4/26
+    document.getElementById("vescalitaY").innerHTML = vescy.toString();  //agregado 17/4/26
+    document.getElementById("tipo_expe").innerHTML = tituloExperiencia;  //agregado 17/4/26
+
+ }   
+    function actualizaLeyendasDeEjes() {
+      $("#placeholder.xaxisLabel").text(objetoGrafico.xaxis.axisLabel);
+      $("#placeholder.yaxisLabel").text(objetoGrafico.yaxis.axisLabel);
+      $("#placeholder.x1Label.axisLabel").text(objetoGrafico.xaxis.axisLabel);
+      $("#placeholder.y1Label.axisLabel").text(objetoGrafico.yaxis.axisLabel);
+    
+  }
+    function limpiaEtiquetasEjesPrevias() {
+      $("#placeholder.axisLabels").remove();
+      $("#placeholder.xaxisLabel").remove();
+      $("#placeholder.yaxisLabel").remove();
+    
+  }    
+  
+    function refrescaPlotCompleto() {
+      limpiaEtiquetasEjesPrevias();
+      plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+      plot.setupGrid();
+      plot.draw();
+      actualizaLeyendasDeEjes();
+      experienciaGraficada = vexperiencia;
+   }    
+  
+// FIN DE BLOQUE AGREGADO//
+
+
+function seleccionaOptica() {
+
+vexperiencia = "lee";
+document.getElementById("caja_de_las_camaras").innerHTML = camaraBajaD;
+cambiaCamaraAlterna = true;
+
+document.getElementById('verRespuesta').innerHTML = 'Seleccionando &Oacute;ptica...';
+
+document.getElementById('com1').value = 'ttyUSB0';
+
+document.getElementById('botonera_experiencia').innerHTML = botoneraD;
+document.getElementById('tipo_expe').innerHTML = 'INTERFERENCIA - DIFRACCI&Oacute;N'; 
+aplicaConfigEjesSegunExperiencia();
+limpiaEtiquetasEjesPrevias();
+////////////////////// SIGUIENTE BLOQUE COMENTADO PORQUE FUE MOVIDO DE LUGAR 17/4 POR GONZA 
+//objetoGrafico.xaxis.axisLabel = "DISTANCIA [mm]";
+//objetoGrafico.yaxis.axisLabel = "INTENSIDAD";
+//objetoGrafico.xaxis.min = 0; //agregado 17/4/26
+//objetoGrafico.xaxis.max = 501;
+//objetoGrafico.yaxis.min = 0;
+//vescx = 501;
+//vescy = 1100;
+//objetoGrafico.yaxis.max = 1100;
+//objetoGrafico.yaxis.tickFormatter = function() {return"";};
+//document.getElementById("actualizaEscalaX").value = vescx;  //agregado 17/4/26
+//document.getElementById("actualizaEscalaY").value = vescy; //agregado 17/4/26
+//document.getElementById("vescalitaX").innerHTML = vescx.toString();  //agregado 17/4/26
+//document.getElementById("vescalitaY").innerHTML = vescy.toString();  //agregado 17/4/26
+////////////////////FIN BLOQUE COMENTADO
+
+//tomar_medidas(vexperiencia);
+//cadena = document.getElementById('valores').innerText;
+////plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+///plot.setupGrid();
+///actualizaLeyendasDeEjes();
+refrescaPlotCompleto();
+
+//var ejeX = document.querySelectorAll(".x1Label");
+//var ejeY = document.querySelectorAll(".y1Label");
+
+// var ejeX = document.getElementsByClassName("x1Label axisLabels");
+// var ejeY = document.getElementsByClassName("y1Label axisLabels");
+
+// ejeX.innerHTML = "Distancia [mm]";
+// ejeY.innerHTML = "Intensidad [%]";
+
+//etiquetaEjeX = "Distancia [mm]";   
+//etiquetaEjeY = "Intensidad [%]";
+
+  // x.style.backgroundColor = "red";
+
+
+
+}
+
+function seleccionaKundt() {
+
+// com2 es el "id" de la variable de datos
+
+
+vexperiencia = "kun";
+document.getElementById("caja_de_las_camaras").innerHTML = camaraHD;
+cambiaCamaraAlterna = false;
+document.getElementById('verRespuesta').innerHTML = 'Seleccionando Ondas...';
+document.getElementById('com2').value = 'ttyACM0';
+document.getElementById('botonera_experiencia').innerHTML = botoneraM;
+document.getElementById('vembolomenospasos').innerHTML = '<i id="iconoX" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+document.getElementById('vembolomaspasos').innerHTML = '<i id="iconoY" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+//document.getElementById('vfuente1').innerHTML = '<i id="iconoW" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+//document.getElementById('vfuente2').innerHTML = '<i id="iconoV" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+document.getElementById('vfuente1').innerHTML = '<i id="iconoW" class="fa fa-power-off" style="font-size:96px;color:red"></i>';
+document.getElementById('vfuente2').innerHTML = '<i id="iconoV" class="fa fa-power-off" style="font-size:96px;color:red"></i>';
+frecuenciaFuente1Indice = -1;
+frecuenciaFuente1Memoria = -1;
+actualizaFrecuenciaFuente1();
+document.getElementById('tipo_expe').innerHTML = 'TUBO DE KUNDT';
+aplicaConfigEjesSegunExperiencia();
+limpiaEtiquetasEjesPrevias();
+////////////////////// SIGUIENTE BLOQUE COMENTADO PORQUE FUE MOVIDO DE LUGAR 17/4 POR GONZA 
+//objetoGrafico.xaxis.axisLabel = "tiempo [us]";
+//objetoGrafico.yaxis.axisLabel = "Amplitud";
+//objetoGrafico.xaxis.min = 0; //agregado 17/4/26
+//objetoGrafico.xaxis.max = 4000;
+//objetoGrafico.yaxis.min = -100;
+//objetoGrafico.yaxis.max = 1200;
+//vescx = 4000;
+//vescy = 1200;
+//document.getElementById("actualizaEscalaX").value = vescx;  //agregado 17/4/26
+//document.getElementById("actualizaEscalaY").value = vescy; //agregado 17/4/26
+//document.getElementById("vescalitaX").innerHTML = vescx.toString();  //agregado 17/4/26
+//document.getElementById("vescalitaY").innerHTML = vescy.toString();  //agregado 17/4/26
+////////////////////// FIN BLOQUE COMENTADO 
+
+//tomar_medidas(vexperiencia);
+//cadena = document.getElementById('valores').innerText;
+////plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+////plot.setupGrid();
+////actualizaLeyendasDeEjes();
+refrescaPlotCompleto();
+
+
+//var ejeX = document.querySelectorAll(".x1Label");
+//var ejeY = document.querySelectorAll(".y1Label");
+
+//var ejeX = document.getElementsByClassName("x1Label axisLabels");
+//var ejeY = document.getElementsByClassName("y1Label axisLabels");
+
+//ejeX.innerHTML = "tiempo [ms]";
+//ejeY.innerHTML = "Amplitud [%]";
+
+  // x.style.backgroundColor = "red";
+
+//etiquetaEjeX = "Tiempo [ms]";   
+//etiquetaEjeY = "Amplitud [%]";
+
+
+}
+
+
+
+seleccionaOptica();
+
+
+ 
+
+  // new Image().src='http://video.labremotos.fi.uba.ar:8092//camera_control.cgi?param=5&value=0&user=alberto&pwd=leva2057';
+  // new Image().src='http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=25&user=alberto&pwd=leva2057';
+  // new Image().src='http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=4&onestep=1&user=alberto&pwd=leva2057';
+  // new Image().src='http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=6&onestep=1&degree=10&user=alberto&pwd=leva2057';
+
+// Mejor as ...
+
+
+// Prueba... Debugging casero...
+
+// alert(objetoGrafico.grid.backgroundColor.colors[1] + objetoGrafico.grid.backgroundColor.colors[0]);
+
+// Funcion  perfecto!
+
+// document.getElementById("valores").innerHTML = "<br>00690|00876|00789|00847|00690|00876|00789|00847|00690|00876|00789|00847|<br>";
+
+   // Aqu  estuvo objetoGrafico{}
+
+// Soluci n:
+// var etiquetaEjeX = "Distancia [mm]";   
+// var etiquetaEjeY = "Intensidad [%]";
+
+
+
+
+
+
+
+var experienciaGraficada = vexperiencia;
+var plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+
+// document.getElementById("vtiempito").innerHTML = vactual;
+
+
+
+$('.c-pp').click(function(){
+// $('.c-pp').on('click', function() {
+     $(this).toggleClass('is-play');
+     return false;
+   });
+
+$('.botones').click(function(){
+// $('.botones').on('click', function() {
+     $(this).toggleClass('pausado');
+     return false;
+   });
+
+
+/*****
+
+ *  Cambiar botonera
+ *
+ */
+
+
+$('#seleccionaExperiencia').on('change', function() {
+
+
+     // $('#console-event').html('Toggle: ' + $(this).prop('checked'))
+
+if( $(this).prop('checked') ) {
+
+  seleccionaOptica();
+//alert("Optica");
+
+        } else {
+
+  seleccionaKundt();
+//alert("Kundt");
+
+  }
+
+     });
+
+
+//$('#seleccionaExperiencia').on('change', function() {
+
+
+     // $('#console-event').html('Toggle: ' + $(this).prop('checked'))
+
+////////////////////////////////////////////////////
+
+//$('#seleccionaExperiencia').on('change', function() {
+
+
+     // $('#console-event').html('Toggle: ' + $(this).prop('checked'))
+
+//if( $(this).prop('checked') ) {
+
+//seleccionaOptica();
+////alert("Optica");
+
+//        } else {
+
+//seleccionaKundt();
+//alert("Kundt");
+
+//  }
+//    });
+
+
+
+/*****
+ *
+ *  C mara y sus movimientos con Event Listeners
+ *
+ *   llave_0 = Mover Arriba
+ ****/
+
+document.getElementById("llave_0").addEventListener("change", function(){
+  
+if( cambiaCamaraAlterna ) new Image().src='http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=0&onestep=1&user=alberto&pwd=leva2057';
+else new  Image().src='http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzup.cgi?usr=alberto&pwd=leva2057';
+
+// alert(document.getElementById("switch_off").checked);
+
+ document.getElementById("llave_0").checked = false;
+ document.getElementById("llave_2").checked = true;
+
+//alert("&uarr;");
+
+   });
+
+// Llave_1 = Mover Derecha
+
+document.getElementById("llave_1").addEventListener("change", function(){
+
+// alert(document.getElementById("switch_1").checked);
+
+document.getElementById("llave_1").checked = false;
+document.getElementById("llave_2").checked = true;
+
+if( cambiaCamaraAlterna ) new Image().src='http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=6&onestep=1&user=alberto&pwd=leva2057';
+else new Image().src='http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzright.cgi?usr=alberto&pwd=leva2057';
+
+//alert("&rarr;");
+
+   });
+
+
+// Llave_3 = Mover Abajo
+
+document.getElementById("llave_3").addEventListener("change", function(){
+  
+
+if( cambiaCamaraAlterna ) new Image().src='http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=2&onestep=1&user=alberto&pwd=leva2057';
+else new Image().src='http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzdown.cgi?usr=alberto&pwd=leva2057';
+
+// alert(document.getElementById("switch_3").checked);
+
+document.getElementById("llave_3").checked = false;
+document.getElementById("llave_4").checked = true;
+
+   });
+
+// Llave_5 = Mover Izquierda
+
+document.getElementById("llave_5").addEventListener("change", function(){
+  
+
+if( cambiaCamaraAlterna ) new Image().src='http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=4&onestep=1&user=alberto&pwd=leva2057';
+else new Image().src='http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzleft.cgi?usr=alberto&pwd=leva2057';
+
+// alert(document.getElementById("switch_5").checked);
+
+document.getElementById("llave_5").checked = false;
+document.getElementById("llave_4").checked = true;
+//alert("&larr;");
+
+   });
+
+
+
+
+//--------------------actualizaFondo  + "wheel"-------------------------------------
+
+document.getElementById("actualizaFondo").addEventListener("wheel", function(omite){
+
+omite.preventDefault();
+
+var colores = hex2rgb(vfondo2);
+
+// alert(colores.r + colores.g + colores.b);
+
+vrojo = colores.r;
+vverde = colores.g;
+vazul = colores.b;
+
+
+if( omite.deltaZ < 0 || omite.deltaY < 0 || omite.deltaX < 0 ) {            // rueda hacia arriba
+
+if( vrojo < 235 )   vrojo+=20;   
+  if( vverde < 235 )  vverde+=20;
+//  if( vazul < 235 )   vazul+=20;
+
+
+
+} else if (omite.deltaZ > 0 || omite.deltaY > 0 || omite.deltaX > 0 ) {     // rueda hacia abajo
+
+
+ // if( vrojo  > 19 )   vrojo-=20;   
+  if( vverde > 19 )  vverde-=20;
+  if( vazul  > 19 )   vazul-=20;
+
+
+
+}
+
+ 
+
+vfondo2 = rgbToHex2(vrojo, vverde, vazul);
+
+// alert(vfondo2);
+
+document.getElementById("vfondito").innerHTML = vfondo2;
+
+objetoGrafico.grid.backgroundColor.colors[1] = vfondo2;
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+   });
+
+
+
+//--------------------actualizaFondo -------------------------------------
+
+// objetoGrafico.grid.backgroundColor.colors[1] + objetoGrafico.grid.backgroundColor.colors[0]
+
+
+
+document.getElementById("actualizaFondo").addEventListener("click", function(){
+
+var colores = hex2rgb(vfondo2);
+
+// alert(colores.r + colores.g + colores.b);
+
+vrojo = colores.r;
+vverde = colores.g;
+vazul = colores.b;
+
+
+  if( vrojo < 235 )   vrojo+=20;   
+  if( vverde < 235 )  vverde+=20;
+  if( vazul < 235 )   vazul+=20;
+
+vfondo2 = rgbToHex2(vrojo, vverde, vazul);
+
+// alert(vfondo2);
+
+document.getElementById("vfondito").innerHTML = vfondo2;
+
+objetoGrafico.grid.backgroundColor.colors[1] = vfondo2;
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+   });
+
+
+ document.getElementById("actualizaFondo").addEventListener("contextmenu", function(omision){
+ 
+ omision.preventDefault();
+
+  var colores = hex2rgb(vfondo2);
+
+vrojo = colores.r;
+vverde = colores.g;
+vazul = colores.b;
+
+
+  if( vrojo  > 19 )   vrojo-=20;   
+  if( vverde > 19 )  vverde-=20;
+  if( vazul  > 19 )   vazul-=20;
+
+vfondo2 = rgbToHex2(vrojo, vverde, vazul);
+
+document.getElementById("vfondito").innerHTML = vfondo2;
+// alert(vfondo2);
+
+objetoGrafico.grid.backgroundColor.colors[1] = vfondo2;
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+   }, false);
+
+
+//--------------------actualizaColorLinea--------------------------------
+
+
+
+document.getElementById("actualizaColorLinea").addEventListener("click", function(){
+  
+var colores = hex2rgb(vcolor);
+
+
+
+vrojo = colores.r;
+vverde = colores.g;
+vazul = colores.b;
+
+
+  if( vrojo < 235 )   vrojo+=20;   
+ // if( vverde < 235 )  vverde+=20;
+ // if( vazul < 235 )   vazul+=20;
+
+vcolor = rgbToHex2(vrojo, vverde, vazul);
+
+// alert(vfondo2);
+
+document.getElementById("vcolorcito").innerHTML = vcolor;
+
+objetoGrafico.series.color = vcolor;
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+
+   });
+
+
+ document.getElementById("actualizaColorLinea").addEventListener("contextmenu", function(omision){
+ 
+ omision.preventDefault();
+
+  var colores = hex2rgb(vcolor);
+
+vrojo = colores.r;
+vverde = colores.g;
+vazul = colores.b;
+
+
+  if( vrojo  > 19 )   vrojo-=20;   
+  if( vverde > 19 )  vverde-=20;
+  if( vazul  > 19 )   vazul-=20;
+
+vcolor = rgbToHex2(vrojo, vverde, vazul);
+
+document.getElementById("vcolorcito").innerHTML = vcolor;
+
+
+objetoGrafico.series.color = vcolor;
+  
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+  
+  return false;                                                  // No abre men  contextual
+
+
+  
+   }, false);
+
+//--------------------actualizaColorLinea  + "wheel"-------------------------------------
+
+document.getElementById("actualizaColorLinea").addEventListener("wheel", function(omite){
+
+omite.preventDefault();
+
+var colores = hex2rgb(vcolor);
+
+
+vrojo = colores.r;
+vverde = colores.g;
+vazul = colores.b;
+
+
+if( omite.deltaZ < 0 || omite.deltaY < 0 || omite.deltaX < 0 ) {            // rueda hacia arriba
+
+//if( vrojo < 235 )   vrojo+=20;   
+  if( vverde < 235 )  vverde+=20;
+  if( vazul < 250 )   vazul+=5;
+
+
+
+} else if (omite.deltaZ > 0 || omite.deltaY > 0 || omite.deltaX > 0 ) {     // rueda hacia abajo
+
+
+  if( vrojo  > 4 )   vrojo-=5;   
+  if( vverde > 9 )  vverde-=10;
+  if( vazul  > 19 )   vazul-=20;
+
+
+
+}
+
+ 
+
+vcolor = rgbToHex2(vrojo, vverde, vazul);
+
+
+document.getElementById("vcolorcito").innerHTML = vcolor;
+
+objetoGrafico.series.color = vcolor;
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+   });
+
+
+
+//----------------------- Intervalo de tiempo ------------------------------------------------
+
+  document.getElementById("updateInterval").addEventListener("click", function(){
+  if( vactual < 3000 ) {
+  vactual+=50;
+  document.getElementById("vtiempito").focus();
+  document.getElementById("vtiempito").value = vactual;
+  // document.getElementById("vintervalito").innerHTML =  vactual.toString() ;
+
+  document.getElementById("vintervalito").innerHTML =  document.getElementById("vtiempito").value.toString() ;
+  document.getElementById("vtiempito").blur();
+}
+
+  // alert("vactual es: " + vactual.toString());
+   });
+
+
+ document.getElementById("updateInterval").addEventListener("contextmenu", function(omision){
+ 
+ omision.preventDefault();
+
+  if( vactual > 1549 ) {
+ vactual-=50;
+ document.getElementById("vtiempito").focus();
+ document.getElementById("vtiempito").value = vactual;
+ document.getElementById("vintervalito").innerHTML =  document.getElementById("vtiempito").value.toString() ;
+ document.getElementById("vtiempito").blur();
+  return false;                                                  // No abre men  contextual
+}
+
+  // alert("vactual es: " + vactual.toString());
+   }, false);
+
+//-------------------EJE X---------------------------------------------------------
+
+  document.getElementById("actualizaEscalaX").addEventListener("click", function(){
+  if( vescx < 9900 ) {
+  vescx+=100;
+  document.getElementById("iconoX").className = "fa fa-caret-square-o-up";
+  document.getElementById("actualizaEscalaX").value = vescx;
+  document.getElementById("vescalitaX").innerHTML =  vescx.toString() ;
+}
+
+objetoGrafico.xaxis.max = vescx;
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+plot.setupGrid();
+   });
+
+
+ document.getElementById("actualizaEscalaX").addEventListener("contextmenu", function(omision){
+ 
+ omision.preventDefault();
+
+  if( vescx > 199 ) {
+ vescx-=100;
+ document.getElementById("iconoX").className = "fa fa-caret-square-o-down";
+ document.getElementById("actualizaEscalaX").value = vescx;
+ document.getElementById("vescalitaX").innerHTML =  vescx.toString() ;
+  // return false;                                                  // No abre men  contextual
+}
+
+  objetoGrafico.xaxis.max = vescx;
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+plot.setupGrid();
+   }, false);
+
+
+
+
+
+//------------------- EJE Y --------------------------------------------------------
+
+  document.getElementById("actualizaEscalaY").addEventListener("click", function(){
+  if( vescy < 9900 ) {
+  vescy+=100;
+  document.getElementById("actualizaEscalaY").value = vescy;
+  document.getElementById("vescalitaY").innerHTML =  vescy.toString() ;
+
+}
+
+objetoGrafico.yaxis.max = vescy;
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+plot.setupGrid();
+   });
+
+
+ document.getElementById("actualizaEscalaY").addEventListener("contextmenu", function(omision){
+ 
+ omision.preventDefault();
+
+  if( vescy > 199 ) {
+ vescy-=100;
+ document.getElementById("actualizaEscalaY").value = vescy;
+ document.getElementById("vescalitaY").innerHTML =  vescy.toString() ;
+  // return false;                                                  // No abre men  contextual
+}
+
+  objetoGrafico.yaxis.max = vescy;
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+plot.setupGrid();
+   }, false);
+
+
+
+
+//-------------------- actualizaDisparo----------------------------------
+
+/*
+document.getElementById("actualizaDisparo").addEventListener("click", function(){
+  
+  document.getElementById("valores").innerHTML = "<br>00690|00876|00789|00847|00690|00876|00789|00847|00690|00876|00789|00847|<br>";
+   copiarPortapapeles4("valores");
+  document.getElementById("vdisparito").innerHTML = "Copiado";
+  
+   });
+
+document.getElementById("actualizaDisparo").addEventListener("contextmenu", function(omision){
+ 
+ omision.preventDefault();
+ 
+  document.getElementById("valores").innerHTML = "<br>00690|00876|00789|00847|00690|00876|00789|00847|00690|00876|00789|00847|<br>";
+   copiarPortapapeles2("valores");
+  document.getElementById("vdisparito").innerHTML = "Copiado";
+  
+  return false;                                                  // No abre men  contextual
+  
+   }, false);
+
+document.getElementById("actualizaDisparo").addEventListener("wheel", function(omision){
+ 
+ omision.preventDefault();
+ 
+  document.getElementById("valores").innerHTML = "<br>00690|00876|00789|00847|00690|00876|00789|00847|00690|00876|00789|00847|<br>";
+   copiarPortapapeles3("valores");
+  document.getElementById("vdisparito").innerHTML = "Copiado";
+  
+  return false;                                                  // No abre men  contextual
+  
+   }, false);
+
+*/
+
+
+$( "#actualizaDisparo" ).contextmenu(function(omision) {
+ 
+ omision.preventDefault();
+ 
+ $("#vdisparito").html('<div style="clear: both"></div>');
+
+          
+           console.log('Portapapeles... con CLICK DERECHO');
+
+           //var matricita = parOrdenado( EscalarValores(ObtenerValores(cadena)));
+           
+          document.getElementById('valores').value = parOrdenado( EscalarValores(ObtenerValores(cadena))).GeneraXML();
+          // document.getElementById('verRespuesta').innerText = document.getElementById('valores').value;
+          // copiarPortapapeles5('#valores');
+          copiarPortapapeles11("valores");
+           // Necesitamos un milagro...
+
+           // var copiarTextoXML = document.getElementById("valorez");
+          // copiarTextoXML.select();
+          // document.execCommand("copy");
+
+           var tesugiero = document.getElementById("sugerenciaDisparo");
+           tesugiero.innerHTML = "Datos Copiados";
+        
+          PlaySound("datos_copiados");
+
+         color_anterior = objetoGrafico.grid.backgroundColor.colors[1] ;
+         
+         objetoGrafico.grid.backgroundColor.colors[1] = "#333";
+  
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+
+setTimeout(restaurar_fondo, 250);
+
+// alert("Click Derecho");
+
+  
+   });
+
+
+// Por librer a ClipBoard.JS
+
+
+var portapapeles = new ClipboardJS('.botonito', {
+        text: function() {
+           // $("#vdisparito").html('<div style="clear: both"></div>');
+
+           var tesugiero = document.getElementById("sugerenciaDisparo");
+           tesugiero.innerHTML = "Datos Copiados";
+           PlaySound("datos_copiados");
+           color_anterior = objetoGrafico.grid.backgroundColor.colors[1] ;
+         
+           objetoGrafico.grid.backgroundColor.colors[1] = "#333";
+           plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+           setTimeout(restaurar_fondo, 150);
+
+
+            var objetos = parOrdenado( EscalarValores(ObtenerValores(cadena)));
+            document.getElementById("valores").innerText = objetos.GeneraXML();   
+            return document.getElementById('valores').innerText;
+        }
+    });
+
+    portapapeles.on('success', function(e) {
+        console.log(e);
+    });
+
+    portapapeles.on('error', function(e) {
+        console.log(e);
+    });
+
+
+
+function restaurar_fondo() {
+
+objetoGrafico.grid.backgroundColor.colors[1] = color_anterior;
+
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+
+$("#vdisparito").html("Copiado");
+
+}
+
+ $("#actualizaDisparo").click(function(){
+
+          $("#vdisparito").html('<div style="clear: both"></div>');
+
+          
+           console.log('Copiando al portapapeles...');
+          // $("#valores").html("<br>00690|00876|00789|00847|00690|00876|00789|00847|00690|00876|00789|00847|<br>");
+          //document.getElementById("valores").innerHTML = "<br>00690|00876|00789|00847|00690|00876|00789|00847|00690|00876|00789|00847|<br>";
+           document.getElementById('valores').value = parOrdenado( EscalarValores(ObtenerValores(cadena))).join("\n\r");
+          //document.getElementById('verRespuesta').innerHTML = parOrdenado( EscalarValores(ObtenerValores(cadena))).join('|');
+          //document.getElementById('valores').value = parOrdenado( EscalarValores(ObtenerValores(cadena))).GeneraXY();
+          //copiarPortapapeles6("valores");
+          // copiarPortapapeles7("valores");
+            copiarPortapapeles5('#valores');
+          //  copiarPortapapeles11("valores");
+           var tesugiero = document.getElementById("sugerenciaDisparo");
+           tesugiero.innerHTML = "Datos Copiados";
+          // copiarPortapapeles5(crearDivTransferencia(parOrdenado( EscalarValores(ObtenerValores(cadena)))));
+          PlaySound("datos_copiados");
+
+         color_anterior = objetoGrafico.grid.backgroundColor.colors[1] ;
+         
+         objetoGrafico.grid.backgroundColor.colors[1] = "#333";
+  // alert("vactual es: " + vactual.toString());
+plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+
+// sleep2(500);
+// var esperar = await sleep3(1000);
+// sleep3(1000);
+
+setTimeout(restaurar_fondo, 150);
+
+// alert(esperar);
+
+//objetoGrafico.grid.backgroundColor.colors[1] = color_anterior;
+
+//plot = $.plot("#placeholder", [ parOrdenado( EscalarValores(ObtenerValores(cadena)) ) ], objetoGrafico);
+
+ 
+
+         //$("#div3").load("demo_test.txt");
+          //document.getElementById("vdisparito").innerHTML = "Copiado";
+          // $("#vdisparito").html("Copiado");
+
+           });
+
+
+
+
+
+		// Ejemplo con un dato aleatorio de un rengl n
+		// la idea es tomar el dato de la captura hecha a la Arduino
+
+		//var data = [],
+			// totalPoints = 300;
+                 // cadena = document.getElementById('response').innerText;
+                  /*
+                  cadena = "";                  
+
+                  for(var j=0; j<totalPoints; j++) {
+
+                       numero_cadena = 20 + Math.random() * 10 - 5;
+                       cadena += numero_cadena.toString() + "|";
+                                          }
+                                              */
+/*
+		function getRandomData() {
+
+			if (data.length > 0)
+				data = data.slice(1);
+
+			// Do a random walk
+
+			while (data.length < totalPoints) {
+
+				var prev = data.length > 0 ? data[data.length - 1] : 50,
+					y = prev + Math.random() * 10 - 5;
+
+				if (y < 0) {
+					y = 0;
+				} else if (y > 100) {
+					y = 100;
+				}
+
+				data.push(y);
+			}
+
+			// Zip the generated y values with the x values
+
+			var res = [];
+			for (var i = 0; i < data.length; ++i) {
+				res.push([i, data[i]]);
+			}
+
+			return res;
+		}
+*/
+
+		// Configura el mecanismo de muestra
+
+		 updateInterval = vactual;
+		$("#vtiempito").val(updateInterval).change(function () {
+			var v = $(this).val();
+                        
+			if (v && !isNaN(+v)) {
+				updateInterval = +v;
+				if (updateInterval < 1) {
+					updateInterval = 1;
+				} else if (updateInterval > 100000) {
+					updateInterval = 100000;
+				}
+				$(this).val("" + updateInterval);
+			}
+                          document.getElementById("vtiempito").valor = updateInterval;
+		});
+
+
+//--- cadena = document.getElementById('response').innerText;
+//--- parOrdenado( ObtenerValores(cadena) )
+//--- CrearValoresXY(300)
+
+
+//		var plot = $.plot("#placeholder", [ getRandomData() ], {
+               
+               //cadena = document.getElementById('response').innerText;
+               //var cadeni = cadena.substring(0, 2000);  
+                  
+
+               
+
+ //             var plot = $.plot("#placeholder", [ CrearValoresXY(300, EscalarValores(ObtenerValores(cadena))) ], objetoGrafico);
+
+		var intervaloSensadoOptica = 3000 // ms (menor frecuencia que el valor general) - agregado 9/4/26 
+    
+    function update() {
+                        
+                         tomar_medidas(vexperiencia);
+                         cadena = document.getElementById('valores').innerText;
+                         document.getElementById('response').innerHTML = "Total Datos le&iacute;dos: " + cadena.length + "<hr />";
+                         document.getElementById('response').innerHTML = ObtenerValorex(cadena).join('<br>');
+                         aplicaConfigEjesSegunExperiencia();
+                         if (experienciaGraficada !== vexperiencia) {
+                           refrescaPlotCompleto();
+                         } else {
+                         if (plot && typeof plot.getOptions == "function") {
+                           var opcionesPlot = plot.getOptions();
+                         if (opcionesPlot.xaxes && opcionesPlot.xaxes[0]) {
+                           opcionesPlot.xaxes[0].axisLabel = objetoGrafico.xaxis.axisLabel;
+                           opcionesPlot.xaxes[0].min = objetoGrafico.xaxis.min;
+                           opcionesPlot.xaxes[0].max = objetoGrafico.xaxis.max;
+                         }
+                         if (opcionesPlot.yaxes && opcionesPlot.yaxes[0]) {
+                           opcionesPlot.yaxes[0].axisLabel = objetoGrafico.yaxis.axisLabel;
+                           opcionesPlot.yaxes[0].min = objetoGrafico.yaxis.min;
+                           opcionesPlot.yaxes[0].max = objetoGrafico.yaxis.max;
+                           opcionesPlot.yaxes[0].tickFormatter = objetoGrafico.yaxis.tickFormatter;
+                          }
+                          }
+                         //cadeni = cadena.substring(0, 2000);
+
+			// plot.setData([getRandomData()]);
+
+                         plot.setData([parOrdenado( EscalarValores(ObtenerValores(cadena)) )]);
+
+                       // plot.setData([CrearValoresXY(300, EscalarValores(ObtenerValores(cadena)))]);
+
+			// Since the axes  change, we  need to call plot.setupGrid();
+                        
+               plot.setupGrid();
+
+			         plot.draw();
+      actualizaLeyendasDeEjes();
+    }
+			setTimeout(update,(vexperiencia === "lee") ? intervaloSensadoOptica : updateInterval);  //se agrego parametro a la funcion 9/4/26
+		}
+
+		update();
+
+		// Add the Flot version string to the footer
+
+		$("#footer").prepend("Flot " + $.plot.version + " &ndash; ");
+
+//document.getElementById('verRespuesta').innerHTML = <?php echo $horaTurno ; ?>;
+//document.getElementById('verRespuesta').innerHTML += <?php echo time(); ?>;
+//document.getElementById('verRespuesta').innerHTML += <?php echo $restante ?>;
+	});
+
+	</script>
+
+
+
+
+
+
+<!--
+<style>
+.tilt_left{
+display:block;
+-webkit-transform: rotate(-45deg);
+-moz-transform: rotate(-45deg);	
+}.tilt_right{
+display:block;
+-webkit-transform: rotate(45deg);
+-moz-transform: rotate(45deg);	
+}
+</style>
+-->
+
+
+
+<?php
+
+echo "</head>";
+
+
+
+
+echo "<body  onload=\"\" >";
+
+
+
+
+
+//echo "<!--  Encabezado --><embed src=\"http://cead-labremotos.fi.uba.ar/perillas/audio/camara_5.mp3\" autostart=\"false\" width=\"0\" height=\"0\" id=\"datos_copiados\" enablejavascript=\"true\">";
+
+//echo "<div  class=\"contenido\">";
+
+?>
+
+<audio id="datos_copiados">
+   
+    <source src="http://cead-labremotos.fi.uba.ar/perillas/audios/camara_5.ogg" type="audio/ogg">
+  Su navegador no soporta el tratamiento de Audio.
+</audio>
+
+
+<?php
+
+
+  
+
+	echo '<div class="header">  <div id="logofiuba">   <p><img src="https://nucleo.labremotos.fi.uba.ar/img/logo_nuevo_fiuba.png" alt="Logo FIUBA" width="220" height="70"></p>  </div>  <div id="logolab">  <p><img src="http://nucleo.labremotos.fi.uba.ar/img/logoLR4.png" width="217" height="83" alt="Logo Labremoto"></p>  </div>  </div> <div id="textodesc1">  <h4>LABORATORIOS REMOTOS DE FÍSICA</h4> <h4>LEVA - CETEC - FIUBA</h4>	</div>';
+
+
+
+
+
+/* */
+echo '<div class="labrem-tabs-wrap">
+  <ul class="nav nav-tabs" role="tablist">
+    <li role="presentation" class="active"><a href="#" class="js-labrem-tab" data-target="tab-teoria">Teor&iacute;a</a></li>
+    <li role="presentation"><a href="#" class="js-labrem-tab" data-target="tab-practicas">Pr&aacute;cticas</a></li>
+  </ul>
+</div>';
+echo '<div id="tab-practicas" class="labrem-tab-panel">';
+echo "<!--  Comentario --><div style=\" background: radial-gradient(#343636, #c1c3c4); \" >  <div   class=\"IO_box_h\"  style=\"display: none;\">  &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;  <p class=\"subtitulo\"> Hardware del Laboratorio Remoto </p> <p class=\"subtextus\" > <div class=\"textus\" id=\"response\">&nbsp;&nbsp;&nbsp; </div><div class=\"textus\" id=\"valores\"></div><div class=\"textus\" id=\"tamanio\"></div><div class=\"textus\" id=\"entero\"></div></p>&nbsp;&nbsp;&nbsp;</div> <!-- <div align=\"left\" class=\"IO_box_video\" >	 <div class=\"mjpeg\" id=\"videoMJPEG\">   <img alt=\"video\" id=\"imgDisplay\" name=\"imgDisplay\" onload=\"load_video()\" onerror=\"load_video()\" width =\"520\" height=\"380\" style=\"z-index: 4\"/>    </div> -->";	
+
+         
+?>
+
+<input type="text" value="" id="valorez" style = "display: none;">
+
+<div align="left" class="IO_box_video" >
+        <div id="content">
+                 <div class="demo-container">
+                       <div id="tipo_expe" class="subtitulo"> Interferencia - Difracci&oacute;n </div>
+			    <div id="placeholder" class="demo-placeholder"></div>
+		</div>
+
+		<!-- <p>Objetivo: Tiempo real.</p> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; fa fa-unsorted -->
+
+		<div  style="text-align: center;"> <button id="actualizaEscalaX" class="buttonr " value="" style="margin: 16px; display: inline-block;" ><i id="iconoX" class="fa fa-unsorted" style="transform: scale(3,3);"></i> </button> <button id="actualizaEscalaY" class="buttonr " value="" style="margin: 16px; display: inline-block;"><i id="iconoX1" class="fa fa-unsorted" style="transform: scale(3,3);"></i> </button><button  id="updateInterval" class="buttonr " value="" style="margin: 16px; display: inline-block;"> <i id="iconoX2" class="fa fa-unsorted" style="transform: scale(3,3);"></i></button> <button id="actualizaDisparo" class="buttonr " value=""  onmouseout="SugerenciaCopiado()" style="margin: 16px; display: inline-block;" ><i class="fa fa-download" style="font-size: 24px;"></i><div class="tooltip"><span class="tooltiptext" id="sugerenciaDisparo">Haga Click para copiar datos del Gr&aacute;fico</span></div></button> <button id="actualizaColorLinea" class="buttonr " value="" style="margin: 16px; display: inline-block;" ><i id="iconoX3" class="fa fa-unsorted" style="transform: scale(3,3);"></i> </button> <button id="actualizaFondo" class="buttonr " value="" style="margin: 16px; display: inline-block;"><i id="iconoX4" class="fa fa-unsorted" style="transform: scale(3,3);"></i> </button>   </div><div style="text-align: center; margin-top: 10px; margin-left: -10px;"> <div id="vescalitaX" class="subtitulo " style="margin: 10px; display: inline;">ESC x</div><div class="subtitulo " id="vescalitaY" style="margin: 10px; display: inline;" >ESC Y</div><div id="vintervalito" class="subtitulo  " style="margin: 10px; display: inline;">INTERVALO</div><div id="vdisparito" class="subtitulo  " style="margin: 10px; display: inline;">DESCARGAR DATOS</div><div id="vcolorcito" class="subtitulo"  style="margin: 10px; display: inline;">TRAZO</div><div id="vfondito"  class="subtitulo  " style="margin: 10px; display: inline;">FONDO</div></div>
+<!-- <input id="updateInterval" type="text" value="" style="text-align: right; width:5em"> -->
+	</div>
+
+<!--
+<div><form method='post' action='#' id='Intervalito' target="recibido"><label class="subtitulo" syle="color: #fff;">Intervalo</label><input type='text' name="tiempitor" id="vtiempito" size="5"></form></div>
+	<iframe style="display: none; visibility: hidden;" id="recibido"></iframe>
+-->
+
+<?php
+
+$inicia_resto_pagina = "<div  style='position: relative; left: 32%; display: none;' class=\"IO_box_f\" ><br><form method='post' action='' id='ButtonPad'><input type='hidden' name=\"action\" id=\"action\"><p><label class=\"subtitulo\" >Intervalo</label><br><input type='text' name=\"tiempito\" id=\"vtiempito\" size=\"5\"></p><p><label class=\"subtitulo\" >PUERTO EXPERIENCIAS</label><input type=\"text\" id=\"com1\" size=\"5\" /></p><p><label class=\"subtitulo\" >PUERTO DATOS</label><input type=\"text\" id=\"com2\" size=\"5\" /></p><div style=\"text-align: center; display: none;\"><!-- <button class=\"botonito\"><i class=\"fa fa-clipboard\"></i></button> --></div>";
+
+echo $inicia_resto_pagina;
+?>
+
+<div class="perillota disminuir" style="display: none;">
+
+    <!-- OUTER SHADOW -->
+    <div class="de">
+
+        <!-- TEXT -->
+        <div class="den">
+
+            <!-- LINE -->
+            <hr class="line">
+            <hr class="line">
+            <hr class="line">
+
+            <!-- SWITCH -->
+            <div class="switch">
+
+                <!-- TEXT -->
+
+                
+
+                <label for="switch_off"><span style="transform:  rotate(90deg) scale(2,2);">&uarr;</span></label>
+                <label for="switch_1"><span style="transform: rotate(-10deg) scale(2,2);">&rarr;</span></label>
+                <label for="switch_2"><span>2</span></label>
+                <label for="switch_3"><span style="transform: rotate(-90deg) scale(2,2);">&darr;</span></label>
+                <label for="switch_4"><span>4</span></label>
+                <label for="switch_5"><span style="transform: rotate(-180deg) scale(2,2);">&larr;</span></label>
+
+                <!-- INPUT -->
+                <input id="switch_off" name="switch" checked type="radio">
+                <input id="switch_1" name="switch" type="radio">
+                <input id="switch_2" name="switch" type="radio">
+                <input id="switch_3" name="switch" type="radio">
+                <input id="switch_4" name="switch" type="radio">
+                <input id="switch_5" name="switch" type="radio">
+
+                <!-- LIGHT -->
+                <div class="light"><span></span></div>
+
+                <!-- DOT -->
+                <div class="dot"><span></span></div>
+
+                <!-- CENTER -->
+                <div class="dene">
+                    <div class="denem">
+                        <div class="deneme">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<?php
+$restopagina = "<right><fieldset  style='width:0em; display: none;'><legend class=\"subtitulo\" >Comandos</legend><table name='keypad'><tr><td><input type='button' class='button' value='av1Red' onclick='button_press(\"av\");'> </td><td><input  type='button' class='button' value='enc' onclick='button_press(\"on\");'></td><td><input type='button' class='button' value='AvPaso' onclick='button_press(\"ad\");'> </td></tr><tr><td><input type='button' class='button' value='ProxRed' onclick='button_press(\"re\");'> </td><td><input  type='button' class='button' value='apa' onclick='button_press(\"off\");'> </td><td><input type='button' class='button' value='RePaso' onclick='button_press(\"at\");'> </td></tr><tr><td><input type='button' class='button' value='auto' onclick='button_press(\"au\");'> </td><td><input type='button' class='button' value='Leer' onclick='button_press(\"le\");'> </td><td><input type='button' class='button' value='T++' onclick='button_press(\"fu\");'> </td></tr><tr><td><input type='button' class='button' value='CePSU' onclick='button_press(\"cpsu\");'> </td><td><input type='button' class='button' value='sup' onclick='button_press(\"bo\");'> </td><td><input type='button' class='button' value='data' onclick='button_press(\"mo\");'></td></tr> <tr><td><input type='button' class='button' value='Alim1' onclick='button_press(\"psu1\");'>  </td><td><input type='button' class='button' value='Alim2' onclick='button_press(\"psu2\");'>  </td><td><input type='button' class='button' value='ondas' onclick='button_press(\"onda\");'>  </td></tr><tr><td><input type='button' class='button' value='Silen' onclick='button_press(\"ondc\");'>  </td><td><input type='button' class='button' value='AvEmb' onclick='button_press(\"avem\");'>  </td><td><input type='button' class='button' value='ReEmb' onclick='button_press(\"reem\");'>  </td></tr><tr><td><input type='button' class='button' value='CIS' onclick='button_press(\"cis\");'>  </td><td><input type='button' class='button' value='Leer' onclick='button_press(\"lee\");'>  </td><td><input type='button' class='button' value='Bajar' onclick='button_press(\"baj\");'>  </td></tr></table></fieldset><br><!-- <br><fieldset  style='width:0em; display: none;'><legend class=\"subtitulo\" >Actuadores</legend><table name='camera'>	<tr><td><input type='button' class='button' value='1' onclick='button_press(\"50\");'> </td><td><input type='button' class='button' value='&uarr;' onclick='button_press(\"51\");'> </td><td><input type='button' class='button' value='2' onclick='button_press(\"52\");'> </td></tr>
+<tr><td><input type='button'  class='button' value='&larr;' onclick='button_press(\"53\");'> </td><td><input type='button' class='button' value='X' onclick='button_press(\"54\");'> </td><td><input type='button' class='button' value='&rarr;' onclick='button_press(\"55\");'> </td></tr><tr><td><input type='button' class='button' value='3' onclick='button_press(\"56\");'> </td><td><input type='button' class='button' value='&darr;' onclick='button_press(\"57\");'></td><td><input type='button' class='button' value='4' onclick='button_press(\"58\");'></td></tr></table><table name='camera'><tr><td><input type='button' class='button' value='paso' onclick='button_press(\"59\");'> </td><td><input type='button' class='button' value='barre' onclick='button_press(\"60\");'></td></tr></table></fieldset></form></div><br> --> <br><fieldset style='width:0em; display: none;'><legend class=\"subtitulo\" >&nbsp;</legend>";
+
+echo $restopagina;
+
+ // Aca el sonido?
+// echo $secuenciaSonido;
+
+/*
+echo '<table name="Camara2"><tr><td><button class="button" type="button" id="LED5"   onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzleft.cgi\';" >Izq</button> </td><td><button class="button" type="button" id="LED6"   onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzright.cgi\';" >Der</button> </td><td><button class="buttont" type="button" id="LED7" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzup.cgi\';" >Arr</button> </td></tr><tr><td><button class="button" type="button" id="LED8" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzdown.cgi\';" >Aba</button> </td><td><button class="button" type="button" id="LED16" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/param.cgi?cmd=setinfrared&-infraredstat=close&user=admin&pwd=admin\';" >Cerrar IR</button> </td><td><button class="button" type="button" id="LED17" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/param.cgi?cmd=setinfrared&-infraredstat=open&user=admin&pwd=admin\';" >Abrir IR</button> </td></tr><tr><td><button class="button" type="button" id="LED9" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzzoomout.cgi\';" >ZOOM OUT</button> </td><td><button class="button" type="button" id="LED10" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:1794/cgi-bin/hi3510/ptzzoomin.cgi\';" >ZOOM IN</button> </td><td><input type="button" class="button" value="Inac" onclick=\'button_press("58");\'> </td></tr></table><table name="Camara2"><tr><td><input type="button" class="button" value="paso" onclick="button_press(\'59\');"> </td><td><input type="button" class="button" value="barre" onclick="button_press(\'60\');"></td></tr></table>';
+*/
+
+// http://admin.admin@video.labremotos.fi.uba.ar:1794
+
+
+ //$pagina = file_get_contents('http://admin.admin@video.labremotos.fi.uba.ar:1794');
+ //echo $pagina;  USB0
+
+
+
+echo '  <table name="vehicle" cellpadding="3px" style="display: none;"><tr><td><input class="tilt_left" type="button" class="button" value="&uarr;" onclick=\'button_press("70");\'> </td><td><input type="button" class="button" value="&uarr;" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=0&onestep=1&user=alberto&pwd=leva2057\';"> </td><td><input type="button"  value="&uarr;" onclick=\'button_press("72");\' class="tilt_right" ></td></tr><tr><td><input type="button" class="button" value="&larr;" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=4&onestep=1&user=alberto&pwd=leva2057\';"> </td><td><input type="button" class="button" value="X" onclick=\'button_press("74");\'> </td><td><input type="button" class="button"  value="&rarr;" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=6&onestep=1&user=alberto&pwd=leva2057\';"></td></tr>
+<tr><td><input class="tilt_right" type="button"  value="&darr;" onclick=\'button_press("76");\'> </td><td><input type="button" class="button" value="&darr;" onclick="new Image().src=\'http://video.labremotos.fi.uba.ar:8092//decoder_control.cgi?command=2&onestep=1&user=alberto&pwd=leva2057\';"> </td><td><input type="button"  value="&darr;" onclick=\'button_press("78");\' class="tilt_left" ></td></tr></table></fieldset></form></div>';
+
+?>
+
+
+<div style="clear: both"></div>
+
+
+ <div id="footer" class="subtitulo">
+		Lab-Rem &copy; 2026 - LEVA
+	</div>
+</div>
+
+
+
+<!-- -->
+
+<div align="left" class="IO_box_video" >
+		<div id="caja_de_las_camaras"><img   src="http://video.labremotos.fi.uba.ar:8092//videostream.cgi?user=alberto&pwd=leva2057" controls width="640" height="480" alt="Imagenes_Lab_remotos"/></div>
+		
+<!-- <div style="position: relative; left: 40px;"><button class="botona" style="font-size: 12pt; width: 160px;"  onclick="cambiaCamaraHD();">Cambiar C&aacute;mara </button></div> -->
+
+<div class="perillota disminuir">
+
+    <!-- OUTER SHADOW -->
+    <div class="de">
+
+        <!-- TEXT -->
+        <div class="den">
+
+            <!-- LINE -->
+            <!-- <hr class="line"> -->
+          <!--  <hr class="line"> -->
+         <!--   <hr class="line"> -->
+
+            <!-- SWITCH -->
+            <div class="switch">
+
+                <!-- TEXT -->
+
+                <!-- rotate(-10deg)  -  rotate(-180deg)  -->
+
+                <label for="llave_0"><span style="transform:  rotate(90deg) scale(3,2);">&uarr;</span></label>
+                <label for="llave_1"><span style="transform:  rotate(29deg) scale(2,3) translateY(14px) translateX(6px);">&rarr;</span></label>
+                 <label style="display: none;" for="llave_2"><span>2</span></label>  
+                <label for="llave_3"><span style="transform: rotate(-90deg) scale(3,2);">&darr;</span></label>
+                 <label style="display: none;" for="llave_4"><span>4</span></label>
+                <label for="llave_5"><span style="transform:  rotate(-209deg) scale(2,3) translateY(14px) translateX(-6px);">&larr;</span></label>
+
+                <!-- INPUT -->
+                <input id="llave_0" name="switch" checked type="radio">
+                <input id="llave_1" name="switch" type="radio">
+                <input style="display: none;" id="llave_2" name="switch" type="radio">  
+                <input id="llave_3" name="switch" type="radio">
+                <input style="display: none;" id="llave_4" name="switch" type="radio">
+                <input id="llave_5" name="switch" type="radio">
+
+                <!-- LIGHT -->
+                <div class="light"><span></span></div>
+
+                <!-- DOT -->
+                <div class="dot"><span></span></div>
+
+                <!-- CENTER -->
+                <div class="dene">
+                    <div class="denem">
+                        <div class="deneme">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> <!-- Fin perillota disminuir -->
+
+<!-- <div style="position: relative; left: 40px;"><button class="botona" onclick="cambiaCamaraHD();">Cambiar C&aacute;mara! </button></div> -->
+
+	</div> <!-- IO_Box -->
+
+
+
+
+
+
+<!--
+                       <p>
+			<div id="response">
+			</div>
+		</p>
+		<p>
+			<label>PUERTO</label>
+			<input type="text" id="com" size="5" />
+		</p>
+		<p>
+			<button value="on">On</button><button value="off">Off</button>
+		</p>
+
+style='width:0em'
+-->
+
+<?php
+/*
+$secuenciaSonido = "<div><iframe src=\"https://mixlr.com/users/6179746/embed\" width=\"500px\" height=\"180px\" scrolling=\"no\" frameborder=\"no\" marginheight=\"0\" marginwidth=\"0\"></iframe><small><a href=\"http://mixlr.com/laboratoriosremotos\" style=\"color:#1a1a1a;text-align:left; font-family:Helvetica, sans-serif; font-size:11px;\">laboratoriosremotos est&aacute; en el aire</a></small></div>";
+*/
+
+$secuenciaSonido = "<hr size=\"2\" color=\"blue\" ><p class=\"subtitulo\">Audio Kundt</p><FORM id=\"forma\" name=\"botonera\"  action=\"#\"  method=post  ><p><input type=button  class=\"buttona\" value=\" Abrir \" onclick=\"abreVentanaAudio();\"><input type=button  class=\"buttona\" value=\" Cerrar \" onclick=\"cierraVentanaAudio();\"></p></FORM></div>";
+
+
+
+/*
+echo    "<!-- <?php //echo '<br><br><p>Comando: ' . $_POST[\'action\']; . '</p>' ?><?php echo '<br><br><p>Comando: ' . $_POST['action'] . '</p>'  ?> -->";
+*/
+
+//echo	'</div>';
+
+// echo '<!-- <p class="subtitulo">&Oacute;ptica F&iacute;sica </p><p id="salida4">--</p><p id="salida5">--</p><p id="salida6">--</p><p id="salida7">--</p><p id="salida8">--</p><p id="salida9">--</p> -->';
+
+$anteultimoformulario = '<div class="IO_box_g"><p class="subtitulo" style="color: #fff;">Seleccionar Experiencia</p><FORM id="selec" name="experiencia"  action="#"  method=post  ><p><input type=button  class="buttonf" value=" &Oacute;ptica " onclick=\'seleccionaOptica();\'><input type=button  class="buttonf" value=" Kundt " onclick="seleccionaKundt();"><input type=button  class="buttonf" value=" Text-Area " onclick="variable_grande(\'crudos\');"><input type=button  class="buttonf" value=" P&eacute;ndulo " onclick="seleccionaPendulo();">
+<input type=button  class="buttonf" value=" Val  " onclick="abreVentanaRobot();"><input type=button  class="buttonf" value=" cerrar" onclick="variable_grande(\'comandos\');"><input type=button  class="buttonf" value="Voz" onclick="document.location = \'http://nucleo.labremotos.fi.uba.ar/archivos/arduinoVOZ.php\';"></p> </FORM><hr size="2" color="blue" ><p class="subtitulo">&Oacute;ptica F&iacute;sica <!-- - C&aacute;lculos --> </p><!-- action= "Confirmacion_Base_De_Datos.php"    target="ventana"  --><FORM id="formulario" name="Textosa"  action="#"  method=post  ><h6>Cred &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable1"  >&nbsp;&nbsp;L&iacute;neas/mm</h6><br><h6>Lambda&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable2">&nbsp;&nbsp;nm</h6><br><h6>n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable3"  >&nbsp;&nbsp; orden del m&aacute;ximo</h6><br><h6>Ymax&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable4">&nbsp;&nbsp;mm</h6>
+<br><h6>D&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable5">&nbsp;&nbsp;mm</h6><!-- <input type=submit value="   Calcular   "  onclick="GenerarDesorden();$(\'#regiTimer\').css(\'display\', \'none\');return false" > --><p><input type=button  class=\'buttona\' value=" Calcular " onclick="GenerarDesorden();"><input type=reset   class="buttona" value=" Limpiar "><input type=button class="buttona" value=Atr&aacute;s onclick="history.go(-1)"></p></FORM><hr size="2" color="blue" ><p class="subtitulo">Ondas Mec&aacute;nicas</p><FORM id="formondas" name="ondasmec"  action="#"  method=post  >
+<h6>Ymax&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable6" >&nbsp;&nbsp;cm</h6><br><h6>Frec &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable7"  >&nbsp;&nbsp;Hz</h6>
+<br><h6>Lambda&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable8">&nbsp;&nbsp;cm</h6><br><h6>Vs&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable9"  >&nbsp;m/s&nbsp; V sonido T amb</h6><br><h6>T amb&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text"  id="variable10"> &nbsp;&nbsp;&deg;C</h6><br><h6>V0&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type="text" id="variable11"  >&nbsp;m/s&nbsp; V sonido a 0 &#176;C </h6>';
+
+$ultimoformulario = '<FORM id="formulario" name="Textosb"  action="#"  method=post  ><!-- <input type=submit value="   Calcular   "  onclick="CalculaOndas();$(\'#regiTimer\').css(\'display\', \'none\');return false" > --><p><input type=button  class="buttona" value=" Calcular " onclick="CalculaOndas();"><input type=reset   class="buttona" value=" Limpiar "><input type=button class="buttona" value=Atr&aacute;s onclick="history.go(-1)"></p></FORM></div><div class="IO_box_f"><p class="subtitulo">Teclado Musical</p><FORM id="forma" name="pianito"  action="#"  method=post  ><p><input type=button  class="buttona" value=" Abrir " onclick="abreVentanaPiano();"><input type=button  class="buttona" value=" Cerrar " onclick="cierraVentanaPiano();"></p></FORM><hr size="2" color="blue" ><p class="subtitulo">Ayuda Botonera</p><FORM id="forma" name="botonera"  action="#"  method=post  ><p><input type=button  class="buttona" value=" Abrir " onclick="abreVentanaAyuda();"><input type=button  class="buttona" value=" Cerrar " onclick="cierraVentanaAyuda();"></p></FORM><hr size="2" color="blue" ><p class="subtitulo">Descargar Mediciones</p><FORM id="medida" name="medidas"  action="#"  method=post  ><p><input type=button  class="buttona" value=" Abrir " onclick="abreVentanaMedidas();"><input type=button  class="buttona" value=" Cerrar " onclick="cierraVentanaMedidas();"></p></FORM></div>  <!-- // Fin del cuerpo (body?) -->';     
+
+// echo $ultimoformulario;
+
+// Aca el sonido?
+// echo $secuenciaSonido;
+
+
+?>
+
+
+<div id="caja_de_comandos" class="IO_box_video video_ancho">
+<div class="IO_box_f"><p class="subtitulo" style="color: #fff;">Seleccionar Experiencia</p><FORM id="selec" name="experiencia"  action="#"  method=post  ><p>
+<!-- <input type=button  class="buttonf" value=" &Oacute;ptica " onclick="seleccionaOptica();"><input type=button  class="buttonf" value=" Kundt " onclick="seleccionaKundt();"> -->
+<input id="seleccionaExperiencia" type="checkbox" checked data-toggle="toggle" data-width="190" data-on="<i class='fa fa-search'></i> &Oacute;ptica" data-off="<i class='fa fa-volume-up'></i> Kundt">
+</form></div>
+<div id="botonera_experiencia"> </div><hr />
+<div id="botonCerrar">Cerrar Sesi&oacute;n</div>
+<hr />
+<div id="verRespuesta"> </div>
+<hr />
+<p class="subtitulo">Audio Kundt</p>
+<p>
+  <input type="button" class="buttona" value="Abrir Audio" onclick="abreVentanaAudio();">
+  <input type="button" class="buttona" value="Cerrar Audio" onclick="cierraVentanaAudio();">
+</p>
+<hr />
+
+</div>
+  </div>
+
+        <script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.canvaswrapper.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.colorhelpers.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.saturated.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.browser.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.drawSeries.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.errorbars.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.uiConstants.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.logaxis.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.symbol.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.flatdata.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.navigate.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.fillbetween.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.stack.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.touchNavigate.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.hover.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.touch.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.time.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.axislabels.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.selection.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.composeImages.js"></script>
+	<script language="javascript" type="text/javascript" src="http://cead-labremotos.fi.uba.ar/tiemporeal/source/jquery.flot.legend.js"></script>
+
+
+
+<?php
+
+
+// echo "<script type=\"text/javascript\">";
+
+
+// echo "\nfunction hablaRobot() {";
+
+// echo "\ndocument.location=\"http://nucleo.labremotos.fi.uba.ar/archivos/arduinoVOZ.php\";   \n  } \n";
+
+
+?>
+
+
+<script language="javascript" type="text/javascript">
+
+function seleccionaPendulo() {
+
+document.getElementById('com1').value = 'ttyACM2';
+
+}
+
+// Hacemos lo siguiente:
+// var botoneraM = botoneraD.replace('<div style="display: none;">', '<div style="display: inline-block;">');
+//  botoneraM = botoneraM.replace('<div style="display: inline-block;">',  '<div style="display: none;">' );
+// Porque encuentra la primera ocurrencia y ah  justo reemplaza...
+// <input type="checkbox" checked data-toggle="toggle" data-on="<i class='fa fa-play'></i> Play" data-off="<i class='fa fa-pause'></i> Pause">
+
+// <div class="cajita_botonera" style="transform: scale(0.5,0.5); margin: 1px; width: 100px;"><button id="vlaser" class="boton3d"><div  class="botones"></div></button></div>
+
+/*
+var botoneraD = '<div style="display: inline-block;"><p class="subtitulo" style="margin-top: 10px; color: #fff;"> &Oacute;ptica</p><h /><div style="clear: both"></div><p class="redes_cambiar" style="margin-left: 30px; color: #fff;">L&aacute;ser&nbsp;&nbsp;&nbsp; -&nbsp;&nbsp;&nbsp; Cambiar red</p><div style="clear: both"></div><!-- <div class="cajita_botonera" style="transform: scale(0.4,0.4); margin: -25px;"><button id="vlaser" class="boton3d"><div  class="botones"></div>&nbsp;&nbsp;&nbsp;</button></div><button id="vlaser" class="boton3d" style="transform: scale(0.4,0.4); margin: -25px;" onclick="enviarComandosDirectos( \'on\');"><div  class="botones"></div></button> --><!-- <div class="cajita_botonera" style="transform: scale(0.5,0.5); width: 180px;"><button id="vred" class="boton3d"><div  class="pausePlayButton"></div></button></div><button id="vred" class="boton3d" style="transform: scale(0.4,0.4); width: 180px;"><div  class="pausePlayButton"></div></button> --><div class="cajita_botonera" style="transform: scale(0.5,0.5); margin: 1px; width: 100px;"><button id="vlaser" class="boton3d" onclick="alternaLaser();"><div  class="botones"></div></button></div><div class="cajita_botonera" style="transform: scale(0.5,0.5); margin: 1px; width: 100px;"><button id="vred" class="boton3d" onclick="avanzaDosRedes();"><div  class="botones"></div></button></div><div style="clear: both"></div><p class="redes_ajuste" style="color: #fff;"> Alinear red</p><div style="clear: both"></div><div class="cajita_botonera" style="transform: rotate(180deg) scale(0.4,0.4); width: 180px;"><button id="vredmenos" class="boton3d" onclick="enviarComandosDirectos(\'at\' );"><div  class="pausePlayButton"></div></button></div><div class="cajita_botonera" style="transform: scale(0.4,0.4); width: 180px;"><button id="vredmas" class="boton3d" onclick="enviarComandosDirectos(\'ad\' );"><div  class="pausePlayButton"></div></button></div></div><div style="display: none;"><p class="subtitulo" style="color: #fff;"> Ondas Mec&aacute;nicas</p><h /><div style="clear: both"></div><div style="display: inline-block;"><p class="subtitulos" style="color: #fff;"> Fuentes</p><div style="clear: both"></div><div class="margenes"><div id="led_fuente1" class="led-red" style="display: inline-block;"></div><div id="led_fuente2" class="led-red" style="display: inline-block; position: relative; left: 90px;"></div></div><div class="cajita_botonera" style="transform: scale(0.5,0.5); margin: 1px; width: 100px; display: inline-block;"><button id="vfuente1" class="boton3d" onclick="alternaFuente1();"><div  class="botones"></div></button></div><div style="display: inline-block; vertical-align: top; margin-left: 15px; position: relative; top: 18px;"><div class="subtitulo" style="color: #fff; font-size: 0.8em; text-align: center; margin-bottom: 8px;">Frecuencia</div><div id="frecuenciaFuente1Valor" style="border: 2px solid #fff; border-radius: 8px; min-width: 120px; padding: 12px 18px; color: #fff; text-align: center; font-weight: bold; font-size: 1.1em;">0 HZ</div></div><div class="cajita_botonera" style="transform: scale(0.5,0.5); margin: 1px; width: 100px;"><button id="vfuente2" class="boton3d" onclick="alternaFuente2();"><div  class="botones"></div></button></div></div><div style="position: relative; left: 0px; display: block; clear: both; margin-top: 15px;"><div style="color: #fff; position: relative; left: 28px;">Frecuencia F1</div> <button id="frecuenciaFuente1down" class="buttonr"  onclick="frecuenciaFuente1UP();"><i id="iconoX" class="fa fa-caret-square-o-left" style="transform: scale(3,3);"></i> </button> <button id="frecuenciaFuente1up" class="buttonr"  onclick="frecuenciaFuente1DOWN();"><i id="iconoX" class="fa fa-caret-square-o-right" style="transform: scale(3,3);"></i> </button></div><div style="position: relative; left: 8px; display: inline-block;"><div style="color: #fff; position: relative; left: 28px;">Frecuencia F2</div> <button id="frecuenciaFuente2down" class="buttonr"  onclick="frecuenciaFuente2UP();"><i id="iconoX" class="fa fa-caret-square-o-left" style="transform: scale(3,3);"></i> </button> <button id="frecuenciaFuente2up" class="buttonr"  onclick="frecuenciaFuente2DOWN();"><i id="iconoX" class="fa fa-caret-square-o-right" style="transform: scale(3,3);"></i> </button></div><div style="display: inline-block;"><p class="ondas_cambiar" style=" color: #fff;"> Un paso</p><div style="clear: both"></div><div class="cajita_botonera" style="transform: rotate(180deg) scale(0.5,0.5); width: 180px;"><button id="vembolomenos" class="boton3d" onclick="enviarComandosDirectos(\'reem\');"><div  class="pausePlayButton"></div></button></div><div class="cajita_botonera" style="transform: scale(0.5,0.5); width: 180px;"><button id="vembolomas" class="boton3d" onclick="enviarComandosDirectos(\'avem\');"><div  class="pausePlayButton"></div></button></div><div class="ondas_ajuste" style=" color: #fff; position: relative; top: 10px;" > Varios pasos</div><div style="clear: both"></div><div class="cajita_botonera" style="transform: rotate(180deg) scale(0.6,0.6) ;  margin: -15px;"><button id="vembolomenospasos" class="boton3d" onclick="retrocedePasos();"><div  class="c-pp"><div class="c-pp__icon"></div></div></button></div><div class="cajita_botonera" style="transform: scale(0.6,0.6);  margin: -15px;"><button id="vembolomaspasos" class="boton3d" onclick="avanzaPasos();"><div  class="c-pp"><div class="c-pp__icon"></div></div></button></div></div></div>'; enviarComandosDirectos(\'av\' ) <div  class="botones"></div> <div  class="pausePlayButton"></div>
+*/
+
+
+var botoneraD = '<div style="display: inline-block;"><p class="subtitulo" style="margin-top: 10px; color: #fff;"> &Oacute;ptica</p><h /><div style="clear: both"></div><div style="display: flex; align-items: flex-start; gap: 30px; margin-top: 6px;"><div style="text-align: center;"><p class="redes_cambiar" style="margin: 0 0 6px 0; color: #fff; font-weight: bold;">L&Aacute;SER ON/OFF</p><div class="cajita_botonera" style="transform: scale(0.5,0.5); margin: 1px auto; width: 100px; position: relative; top: -16px"><button id="vlaser" class="boton3d" onclick="alternaLaser();"><div  class=""><i id="iconoL" class="fa fa-power-off" style="font-size:76px;color:red"></i></div></button></div></div><div style="text-align: center;"><p class="redes_cambiar" style="margin: 0 0 6px 0; color: #fff; font-weight: bold;">CAMBIAR DE RED</p><div class="cajita_botonera" style="transform: scale(0.5,0.5); margin: 1px auto; width: 100px;"><button id="vred" class="boton3d" ><div  class="botones" onclick="avanzaDosRedes();"></div></button></div></div></div><div style="clear: both"></div><p class="redes_ajuste" style="color: #fff; position: relative; left: -70px;"> AJUSTE FINO - GRUESO</p><div style="clear: both"></div><div class="cajita_botonera" style="transform: rotate(180deg) scale(0.4,0.4); width: 180px;"><button id="vredmenos" class="boton3d" onclick="enviarComandosDirectos(\'at\' );"><div  class="pausePlayButton"></div></button></div><div class="cajita_botonera" style="transform: scale(0.4,0.4); width: 180px;"><button id="vredmas" class="boton3d" onclick="enviarComandosDirectos(\'ad\' );"><div  class="pausePlayButton"></div></button></div></div><div style="display: none;"><p class="subtitulo" style="color: #fff;"> Ondas Mec&aacute;nicas</p><h /><div style="clear: both"></div><div style="display: inline-block;"><p class="subtitulos" style="color: #fff;"> Fuentes</p><div style="clear: both"></div><div class="margenes"><div id="led_fuente1" class="led-red" style="display: inline-block;"><div style="position:relative; top: -30px; left: -20px; color: #fff;" >Fuente1</div></div></div><div class="cajita_botonera" style="transform: scale(0.5,0.5); margin: 1px; width: 100px; display: inline-block;"><button id="vfuente1" class="boton3d" onclick="alternaFuente1();"><div  class="botones"></div></button></div><div style="display: inline-block; vertical-align: top; margin-left: 15px; position: relative; top: 18px;"><div class="subtitulo" style="color: #fff; font-size: 0.8em; text-align: center; margin-bottom: 8px;">Frecuencia</div><div id="frecuenciaFuente1Valor" style="border: 2px solid #fff; border-radius: 8px; min-width: 120px; padding: 12px 18px; color: #fff; text-align: center; font-weight: bold; font-size: 1.1em;">0 HZ</div></div><div style="position: relative; left: 0px; display: block; clear: both; margin-top: 15px;"><div style="color: #fff; position: relative; left: 28px;">Frecuencia F1</div> <button id="frecuenciaFuente1down" class="buttonr"  onclick="frecuenciaFuente1UP();"><i id="iconoX" class="fa fa-caret-square-o-left" style="transform: scale(3,3);"></i> </button> <button id="frecuenciaFuente1up" class="buttonr"  onclick="frecuenciaFuente1DOWN();"><i id="iconoX" class="fa fa-caret-square-o-right" style="transform: scale(3,3);"></i> </button></div><div style="display: inline-block;"><p class="ondas_cambiar" style=" color: #fff;"> Mover &Eacute;mbolo Un paso</p><div style="clear: both"></div><div class="cajita_botonera" style="display: inline-block; transform: rotate(180deg) scale(0.5,0.5); width: auto !important;"><button id="vembolomenos" class="boton3d" onclick="enviarComandosDirectos(\'reem\');"><div  class="pausePlayButton"></div></button></div><div class="cajita_botonera" style="display: inline-block; transform: scale(0.5,0.5); width: auto !important;"><button id="vembolomas" class="boton3d" onclick="enviarComandosDirectos(\'avem\');"><div  class="pausePlayButton"></div></button></div><div class="ondas_ajuste" style=" color: #fff; position: relative; top: 20px;" >Mover &Eacute;mbolo al final</div><div style="clear: both"></div><div class="cajita_botonera" style="background-color: #666; width: auto !important; transform: rotate(180deg) scale(0.7,0.7) ;  margin: 0px;"><button id="vembolomenospasos" class="boton3d" onclick="retrocedePasos();"><div  class="c-pp"><div class="c-pp__icon"></div></div></button></div><div class="cajita_botonera" style="background-color: #666; width: auto !important;  transform: scale(0.7,0.7);  margin: 0px;"><button id="vembolomaspasos" class="boton3d" onclick="avanzaPasos();"><div  class="c-pp"><div class="c-pp__icon"></div></div></button></div></div></div>';
+
+var botoneraM = botoneraD.replace('<div style="display: none;">', '<div style="display: inline-block;">');
+    botoneraM = botoneraM.replace('<div style="display: inline-block;">',  '<div style="display: none;">' );  
+
+function actualizaFrecuenciaFuente1() {
+var cuadroFrecuenciaFuente1 = document.getElementById('frecuenciaFuente1Valor');
+if (!cuadroFrecuenciaFuente1) return;
+if (frecuenciaFuente1Indice < 0) cuadroFrecuenciaFuente1.innerHTML = '0 HZ';
+else cuadroFrecuenciaFuente1.innerHTML = frecuenciaFuente1Valores[frecuenciaFuente1Indice] + ' HZ';
+}
+
+// L ser: SI/NO
+
+ function alternaLaser(){
+
+document.getElementById('verRespuesta').innerHTML = 'Operando con el L ser...';
+
+   if( vvlaser) {
+     vvlaser = false;
+     enviarComandosDirectos( "on" );
+       document.getElementById('vlaser').innerHTML = '<div><i id="iconoL" class="fa fa-power-off" style="font-size:76px;color:green"></i></div>';
+
+     // button_press("on");
+     //alert("Laser ON");
+
+} else {
+
+vvlaser= true;
+ //alert("Laser FUERA");
+// button_press("off");
+enviarComandosDirectos( "off" );
+document.getElementById('vlaser').innerHTML = '<div><i id="iconoL" class="fa fa-power-off" style="font-size:76px;color:red"></i></div>';
+
+}    
+ // alert("no entro al IF");
+ return false;
+
+ }
+
+// Fuente 1 SI/NO
+
+function alternaFuente1() {
+
+document.getElementById('verRespuesta').innerHTML = 'Fuente 1...';
+
+  if( vvfuente1) {
+     vvfuente1 = false;
+     // button_press("onda");
+     enviarComandosDirectos( "onda" );
+     document.getElementById("led_fuente1").className = "led-green";
+     document.getElementById('vfuente1').innerHTML = '<i id="iconoV" class="fa fa-pause-circle-o" style=" font-size:96px;color:green"></i>';
+     //frecuenciaFuente1Indice = 0; CAMBIO 19-3
+     //actualizaFrecuenciaFuente1(); CAMBIO 19-3
+     if (frecuenciaFuente1Memoria >= 0) frecuenciaFuente1Indice = frecuenciaFuente1Memoria;
+     else frecuenciaFuente1Indice = frecuenciaFuente1IndiceInicial;
+     actualizaFrecuenciaFuente1();
+
+} else {
+
+
+
+vvfuente1= true;
+document.getElementById('vfuente1').innerHTML = '<i id="iconoV" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+
+
+
+// button_press("ondc");
+
+enviarComandosDirectos( "ondc" );
+document.getElementById("led_fuente1").className = "led-red";
+if (frecuenciaFuente1Indice >= 0) frecuenciaFuente1Memoria = frecuenciaFuente1Indice;
+frecuenciaFuente1Indice = -1;
+//frecuenciaFuente1Indice = -1; CAMBIO 19-3
+//actualizaFrecuenciaFuente1(); CAMBIO 19-3
+actualizaFrecuenciaFuente1();
+
+     }
+   }
+
+// Fuente 2 SI/NO
+
+function alternaFuente2() {
+
+document.getElementById('verRespuesta').innerHTML = 'Fuente 2...';
+
+
+  if( vvfuente2) {
+
+     vvfuente2 = false;
+
+     // button_press("ondb");
+
+     enviarComandosDirectos( "ondb" );
+     document.getElementById("led_fuente2").className = "led-green";
+     document.getElementById('vfuente2').innerHTML = '<i id="iconoW" class="fa fa-pause-circle-o" style=" font-size:96px;color:green"></i>';
+     
+
+
+} else {
+
+vvfuente2= true;
+
+// button_press("ondd");
+enviarComandosDirectos( "ondd" );
+document.getElementById("led_fuente2").className = "led-red";
+document.getElementById('vfuente2').innerHTML = '<i id="iconoW" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+         }  
+           }
+
+
+
+// Frecuencia de las fuentes UP and DOWN...
+
+// Fuente 1 a sus  rdenes!
+
+function avisarLimiteFrecuenciaFuente1(mensaje) {
+
+document.getElementById("verRespuesta").innerHTML = mensaje;
+
+alert(mensaje);
+
+}
+
+function frecuenciaFuente1UP() {
+
+if( vvfuente1) {
+document.getElementById("verRespuesta").innerHTML = "Fuente 1 apagada";
+actualizaFrecuenciaFuente1();
+return false;
+}
+
+if (frecuenciaFuente1Indice <= 0) {
+frecuenciaFuente1Indice = 0;
+frecuenciaFuente1Memoria = frecuenciaFuente1Indice;
+actualizaFrecuenciaFuente1();
+avisarLimiteFrecuenciaFuente1("Frecuencia minima");
+return false;
+}
+
+frecuenciaFuente1Indice--;
+frecuenciaFuente1Memoria = frecuenciaFuente1Indice;
+enviarComandosDirectos( "f1++" );
+
+actualizaFrecuenciaFuente1();
+document.getElementById("verRespuesta").innerHTML = "Frec 1 --";
+
+}
+
+function frecuenciaFuente1DOWN() {
+
+if( vvfuente1) {
+document.getElementById("verRespuesta").innerHTML = "Fuente 1 apagada";
+actualizaFrecuenciaFuente1();
+return false;
+}
+
+if (frecuenciaFuente1Indice < 0) frecuenciaFuente1Indice = 0;
+if (frecuenciaFuente1Indice >= frecuenciaFuente1Valores.length - 1) {
+frecuenciaFuente1Indice = frecuenciaFuente1Valores.length - 1;
+frecuenciaFuente1Memoria = frecuenciaFuente1Indice;
+actualizaFrecuenciaFuente1();
+avisarLimiteFrecuenciaFuente1("Frecuencia maxima");
+return false;
+}
+
+frecuenciaFuente1Indice++;
+frecuenciaFuente1Memoria = frecuenciaFuente1Indice;
+enviarComandosDirectos( "f1--" );
+
+actualizaFrecuenciaFuente1();
+document.getElementById("verRespuesta").innerHTML = "Frec 1 ++";
+
+}
+
+
+
+// Fuente 2 a sus  rdenes!
+
+function frecuenciaFuente2UP() {
+
+enviarComandosDirectos( "f2--" );
+
+document.getElementById("verRespuesta").innerHTML = "Frec 2 --";
+
+}
+
+function frecuenciaFuente2DOWN() {
+
+enviarComandosDirectos( "f2++" );
+document.getElementById("verRespuesta").innerHTML = "Frec 2 ++";
+
+}
+
+
+// Hacia atr s mas de un paso, hay que habilitar comienzo de carrera...
+
+
+
+var kus;
+var intervale;
+var continuar = true;
+
+function retrocedePorTiempo() {
+
+enviarComandosDirectos( "reem" );
+kus++;
+
+if( kus == 54 ) {
+
+document.getElementById('vembolomenospasos').innerHTML = '<i id="iconoY" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+clearInterval(intervale);
+    }
+}
+
+// retrocede por pasos de tiempo con timer...
+
+function retrocedePasos() {
+
+
+if( continuar ){
+kus = 0;
+continuar = false;
+
+
+
+document.getElementById('verRespuesta').innerHTML = 'Retrocediendo  mbolo...';
+
+document.getElementById('vembolomenospasos').innerHTML = '<i id="iconoX" class="fa fa-pause-circle-o" style="font-size:96px;color:green"></i>';
+     
+    // for( kas = 0; kas < 51; kas++) enviarComandosDirectos( "reem" );
+
+intervale = setInterval(retrocedePorTiempo, 1080);
+
+} else {
+
+continuar = true;
+document.getElementById('vembolomenospasos').innerHTML = '<i id="iconoY" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+clearInterval(intervale);
+    }
+
+// document.getElementById('vembolomenospasos').innerHTML = '<i id="iconoX" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+
+}
+
+// Avanza a la pr xima RED:
+
+
+// enviarComandosDirectos(\'av\' );
+// avanzaDosRedes();
+
+function avanzaDosRedes() {
+
+var kes;
+
+document.getElementById('verRespuesta').innerHTML = 'Pr&oacute;ima RED...';
+
+
+     
+     for( kes = 0; kes < 2; kes++) enviarComandosDirectos( "av" );
+
+
+}
+
+
+// Hacia adelante mas de un paso, hay que habilitar fin de carrera ...
+
+var kas;
+var intervalo;
+var detencion = true;
+
+function avanzaPorTiempo() {
+
+enviarComandosDirectos( "avem" );
+kas++;
+
+if( kas == 54 ) {
+
+document.getElementById('vembolomaspasos').innerHTML = '<i id="iconoY" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+clearInterval(intervalo);
+    }
+}
+
+
+function avanzaPasos() {
+
+if( detencion ){
+kas = 0;
+detencion = false;
+
+document.getElementById('verRespuesta').innerHTML = 'Avanzando  mbolo...';
+
+ document.getElementById('vembolomaspasos').innerHTML = '<i id="iconoY" class="fa fa-pause-circle-o" style=" font-size:96px;color:green"></i>';
+// document.getElementById('vembolomaspasos').innerHTML = '<i id="iconoY" class="fa fa-pause-circle-o" style="font-size:96px;color:green"></i>';
+   /*  
+     for( kas = 0; kas < 51; kas++) {
+
+    enviarComandosDirectos( "avem" );
+    
+    
+
+} */
+
+// setTimeout(avanzaPorTiempo, 1000);
+intervalo = setInterval(avanzaPorTiempo, 1080);
+
+// document.getElementById('vembolomaspasos').innerHTML = '<i id="iconoY" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+
+
+  
+
+// RIP Selecciona KUNDT Y  PTICA
+} else {
+
+detencion = true;
+document.getElementById('vembolomaspasos').innerHTML = '<i id="iconoY" class="fa fa-caret-square-o-right" style="font-size:96px;color:red"></i>';
+clearInterval(intervalo);
+    }
+
+}
+
+
+function seleccionaOndas() {
+
+document.getElementById('com1').value = 'ttyACM2';
+
+}
+
+/*
+
+   document.getHTML=function(who,deep){
+ if(!who || !who.tagName) return '';
+ var txt, el= document.createElement("div");
+ el.appendChild(who.cloneNode(deep));
+ txt= el.innerHTML;
+ el= null;
+ return txt;
+}
+
+
+
+var message = "";
+message = document.getElementById('messageId').value;
+
+
+but in that case i will get the contents of the <div> tag and not the tag itself, i.e. if i have <div id="id" style="......">&nbsp;</div> then by using .innerHTML i get "&nbsp;" and not '<div id="id" style=".......">&nbsp;</div>'
+
+
+
+  */
+
+
+//-----------Funci n de retardo-------------------------------
+
+
+
+function sleep(milliseconds) {
+  var start = new Date().getTime();
+  for (var i = 0; i < 1e7; i++) {
+    if ((new Date().getTime() - start) > milliseconds){
+      break;
+    }
+  }
+}
+
+
+    function sleep2( millisecondsToWait )
+
+    {
+
+    setTimeout( function() {
+
+    console.log( 'Haciendo tiempo!' );
+
+    /* do something or nothing; this waits for a minute because 60000 milliseconds have been passed */
+
+    }, millisecondsToWait );
+
+    }
+
+
+function sleep3(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function sleep4(mili) {
+
+var demorado = setInterval(temporiza, mili);
+
+}
+
+function temporiza() {
+  var fecha = new Date();
+  var inicio = fecha.getTime();
+  var final = fecha.getTime() + 1000;
+
+  while (  inicio < final ) {
+ 
+  
+  document.getElementById("demo").innerText = (final - inicio).toString();
+  inicio = fecha.getTime();
+   }
+  }
+ 
+//------------------Funciones para cerrar la sesi n---------------
+
+
+
+// Intento desesperado
+
+//window.onbeforeunload = function() {
+  // in Firefox and Netscape 7.2+ the setTimeout or setInterval do not wait
+  // to be executed until after the user clicks one of the buttons in the
+  // confirm()-like box.
+
+  //setTimeout("alert('hi from setTimeout()');",500);
+  // setTimeout() and setInterval() aren't called when ok is clicked in
+  // IE5-6/Win, but is called in IE7 when the time is short, but not when
+  // it's longer, like 500 (a half second).
+  //window.unloadTimer = setInterval(
+   // "alert('Te quedas te habilito');clearInterval(window.unloadTimer);",500);
+ // window.onunload = function() {clearInterval(window.unloadTimer);}
+ // return 'onbeforeunload testing';
+//}
+
+
+
+function cerrarSesion() {
+
+redireccionarPagina("6");
+
+
+}
+
+
+function dibujarBoton() {
+
+// alert("DIBUJANDO..."); style="transform: scale(0.4,0.4);"
+
+x = document.getElementById("botonCerrar") ;
+
+// x.innerHTML =  '<button onclick="cerrarSesion();">Cerrar Sesi&oacute;n</button>' ;
+
+x.style.color = "red";
+
+x.innerText = 'Destruir la Sesi&oacute;n antes de salir ';
+
+x.innerHTML =  '<button class="boton3d"  onclick="cerrarSesion();"><div style="color: #FFF; font-size: 0.4em; font-weight: bold;">Cerrar Sesi&oacute;n</div></button>' ;
+
+}
+
+
+setTimeout("dibujarBoton()", 1000);
+
+
+
+function redireccionarPagina(marquita) {
+
+var lugar = "http://cead-labremotos.fi.uba.ar/sesiones/marcarsesion.php?marca="+marquita;
+ // alert(lugar);
+ // window.location = "http://nucleo.labremotos.fi.uba.ar/sesiones/marcarsesion.php?marca="+marquita;
+    window.location = "http://nucleo.labremotos.fi.uba.ar/sesiones/finalizo.php?marca="+marquita;
+
+}
+// setTimeout("redireccionarPagina()", 2000);
+
+
+
+
+//---------------------------Funciones para objetos de audio-----------------------------------
+
+
+function PlaySound(soundObj) {
+  var sound = document.getElementById(soundObj);
+  sound.play();
+}
+
+
+//-------------------------- Funciones para copiar al portapapeles-----------------------------
+
+/*
+
+function copiarPortapapeles1(cosa_a_copiar) {
+    var range = document.createRange();
+    range.selectNode(document.getElementById(cosa_a_copiar));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.execCommand("copy");
+    window.getSelection().removeAllRanges();
+}
+
+function copiarPortapapeles2(cosa_a_copiar) {
+    if (window.getSelection) {
+        if (window.getSelection().empty) { // Chrome
+            window.getSelection().empty();
+        } else if (window.getSelection().removeAllRanges) { // Firefox
+            window.getSelection().removeAllRanges();
+        }
+    } else if (document.selection) { // IE?
+        document.selection.empty();
+    }
+
+    if (document.selection) {
+        var range = document.body.createTextRange();
+        range.moveToElementText(document.getElementById(cosa_a_copiar));
+        range.select().createTextRange();
+        document.execCommand("copy");
+
+    } else if (window.getSelection) {
+        var range = document.createRange();
+        range.selectNode(document.getElementById(cosa_a_copiar));
+        window.getSelection().addRange(range);
+        document.execCommand("copy");
+    }
+}
+
+
+
+
+
+
+function copiarPortapapeles3(cosa_a_copiar) {
+  if (document.selection) {
+    var range = document.body.createTextRange();
+    range.moveToElementText(document.getElementById(cosa_a_copiar));
+    range.select().createTextRange();
+    document.execCommand("copy");
+
+  } else if (window.getSelection) {
+    var range = document.createRange();
+    range.selectNode(document.getElementById(cosa_a_copiar));
+    window.getSelection().addRange(range);
+    document.execCommand("copy");
+    // alert("Texto ya copiado, peguelo en la text-area")
+  }
+}
+
+
+function copiarPortapapeles4(idelemento){
+  var aux = document.createElement("div");
+  aux.setAttribute("contentEditable", true);
+  aux.id = 'vauxi';
+  aux.innerHTML = document.getElementById(idelemento).innerHTML;
+  // aux.setAttribute("onfocus", "document.execCommand('selectAll',false,null)");
+ 
+  document.body.appendChild(aux);
+   //aux.focus();
+
+  // document.execCommand('selectAll',false,null);
+  
+  $("#vauxi").select();
+  document.execCommand("copy");
+  document.body.removeChild(aux);
+}
+  
+
+function copiarPortapapeles5(elemento) {
+  var $temp = $("<textarea>")
+  $("body").append($temp);
+  $temp.val($(elemento).val()).select();
+  document.execCommand("copy");
+  $temp.remove();
+}
+
+
+function copiarPortapapeles9(elemento) {
+  var $temp = $("<textarea>")
+  $("body").append($temp);
+  $temp.val($(elemento).text()).select();
+  document.execCommand("copy");
+  $temp.remove();
+}
+
+
+
+function copiarPortapapeles6(id_elemento) {
+  var aux = document.createElement("textarea");
+  aux.setAttribute("value", document.getElementById(id_elemento).innerText);
+  document.body.appendChild(aux);
+  aux.select();
+  document.execCommand("copy");
+  document.body.removeChild(aux);
+}
+
+// Copiar intento 7...
+
+function copiarPortapapeles7(elemento) {
+
+var codigoACopiar = document.getElementById(elemento);
+var seleccion = document.createRange();
+seleccion.selectNodeContents(codigoACopiar);
+window.getSelection().removeAllRanges();
+window.getSelection().addRange(seleccion);
+var res = document.execCommand('copy');
+window.getSelection().removeRange(seleccion);
+
+}
+
+*/
+
+
+function copiarPortapapeles5(elemento) {
+
+  var $temp = $("<textarea>")
+
+  $("body").append($temp);
+
+  $temp.val($(elemento).val()).select();
+
+  document.execCommand("copy");
+
+  $temp.remove();
+
+}
+
+
+
+function copiarPortapapeles11(cajoncito){
+    txt = document.createTextNode(document.getElementById(cajoncito).value);
+    var m = document;
+    var w = window;
+    var b = m.body;
+    b.appendChild(txt);
+    if (b.createTextRange) {
+        var d = b.createTextRange();
+        d.moveToElementText(txt);
+        d.select();
+        m.execCommand('copy');
+    } else {
+        var d = m.createRange();
+        var g = w.getSelection;
+        d.selectNodeContents(txt);
+        g().removeAllRanges();
+        g().addRange(d);
+        m.execCommand('copy');
+        g().removeAllRanges();
+    }
+    txt.remove();
+}
+
+
+
+// Para lo siguiente creamos dos m todos de objeto:  GeneraXML() y GeneraXY();
+
+// Engendro:
+// copiarPortapapeles5(crearDivTransferencia(parOrdenado( EscalarValores(ObtenerValores(cadena))));
+
+
+function crearDivTransferencia(paro) {
+
+var transferencia = document.createElement("div");
+
+transferencia.innerHTML = "";
+
+transferencia.innerHTML = paro.join('<br>');
+
+// parOrdenado( EscalarValores(ObtenerValores(cadena));
+
+// var pares_ordenados = paro;
+ 
+   // document.getElementById("verRespuesta").innerHTML = paro.join('<br>');  
+/*     
+for( var l=0; l < cadena.length/2; l+=2) {
+transferencia.innerHTML += paro[l].toString() + ',' + paro[l+1].toString() + '\n';     
+           } */
+document.getElementById("valores").appendChild(transferencia);
+transferencia.id = "pares";
+
+return transferencia.id;
+
+}
+
+// Sugerir la copia
+
+
+
+function SugerenciaCopiado() {
+  var tesugiero = document.getElementById("sugerenciaDisparo");
+  tesugiero.innerHTML = "Descargar datos del gr&aacute;fico";
+}
+
+
+
+// ------------------------- Caracter a Hexadecimal --------------------------------------------
+
+function ascii_to_hexa(str)
+  {
+	var arr1 = [];
+	for (var n = 0, l = str.length; n < l; n ++)
+     {
+		var hex = Number(str.charCodeAt(n)).toString(16);
+		arr1.push(hex);
+	 }
+	return arr1.join('');
+   }
+
+
+//--- M mica de Explode() que usa PHP ...
+
+String.prototype.explode = function (separador, limite)
+{
+    const vector = this.split(separador);
+    if (limite !== undefined && vector.length >= limite)
+    {
+        vector.push(vector.splice(limite - 1).join(separador));
+    }
+    return vector;
+};
+
+// Remueve HTML
+
+function stripHtml(str) {
+    var temp = document.createElement('DIV');
+    temp.innerHTML = str;
+    return temp.textContent || temp.innerText;
+}
+
+//--- paralelo de explode() en PHP ...
+//--- var myarr = mystr.split(":");
+//--- Esto para un solo caso:  str = str.substr(str.indexOf(':')+1);
+//--- Paralelo casi igual a explode() :
+/*
+
+String.prototype.explode = function (separator, limit)
+{
+    const array = this.split(separator);
+    if (limit !== undefined && array.length >= limit)
+    {
+        array.push(array.splice(limit - 1).join(separator));
+    }
+    return array;
+};
+
+ */
+
+
+// ------- Datos del servidor al Gr fico...
+
+
+function ObtenerValores(cadenita) {
+
+//var valo = [];
+
+//var inicio_palo1 = 0;
+//var inicio_palo2 = 0;
+
+
+// string.substring(1, 4);
+// string.indexOf(searchvalue, start)
+// string.search(searchvalue)
+
+// inicio_palo1 = cadenita.indexOf("|", inicio_palo1);
+
+//for (var n = 0, l = cadenita.length; n < l; n ++)
+  //   {
+           
+                
+                // inicio_palo2 = cadenita.indexOf("|", inicio_palo1+1);
+
+		// var valote = Number(cadenita.charCodeAt(n)).toString(16);
+
+
+                // valote = Number(cadenita.substring(inicio_palo1 + 1, inicio_palo2 - 1)) ;
+		
+                //valo.push(valote);
+
+                //inicio_palo1 = inicio_palo2;
+	//  }
+
+
+
+// return valo.join('');
+
+
+// valo = cadenita.split("|");
+
+
+// cadenita = cadenita.substring(0,20);
+
+return cadenita.split("|");
+
+}
+
+function ObtenerValorex(cadenita) {
+
+// cadenita = cadenita.substring(0,20);
+
+return cadenita.explode("|");
+
+}
+
+
+//--- Funci n para escalar valores para el gr fico
+
+
+function EscalarValores(cadenita) {
+
+var valo = [];
+var valote;  // agregado para invertir grafico     14/4/26   
+var valorInvertido;  // agregado para invertir grafico  14/4/26
+
+for (var n = 0, l = cadenita.length; n < l; n ++)
+     {   
+
+                
+                
+                 if(  false  )
+                  {
+                  valote = valo[n-1];
+                 }
+
+                 else {
+		
+                valote = Number(cadenita[n])  ;
+                valorInvertido = vescy - valote; //agregado para invertir grafico  14/4/26
+                valote = valorInvertido.toFixed(1);   //cambio realizado para invertir grafico   14/4/26       
+                
+                valo.push(valote);
+                                    }
+               
+
+	  }
+
+
+           valo.pop();
+
+ return valo;
+
+}
+
+
+
+
+//--- Get Random ... as  dicen en el ejemplo
+
+
+var data = [], totalPoints = 300;
+
+function getRandomData() {
+
+			if (data.length > 0)
+				data = data.slice(1);
+
+			// Do a random walk
+
+			while (data.length < totalPoints) {
+
+				var prev = data.length > 0 ? data[data.length - 1] : 50,
+					 y = prev + Math.random() * 10 - 5;
+
+                                           
+				if (y < 0) {
+					y = 0;
+				} else if (y > 100) {
+					y = 100;
+				}
+
+				data.push(y);
+			}
+
+			// Zip the generated y values with the x values
+
+			var res = [];
+			for (var i = 0; i < data.length; ++i) {
+				res.push([i, data[i]]);
+			}
+
+			return res;
+		}
+
+  
+
+
+
+//--- Fin random
+
+var updateInterval;
+var vescx = 5200;     // Escala de tiempos
+var vescy = 1024;     // Escala del ADC 0 - 1023
+var etiquetaEjeX = "Distancia [mm]";   
+var etiquetaEjeY = "Intensidad [%]";
+
+var vactual = 2000;  // Milisegundos
+
+var vcolor = "#ffd400";   // Hexadecimal para el color de letra y trazo
+
+// var vcolor = "rgb(30, 180, 20)";     
+var vfondo = "#0b5d1e"; // Hexadecimal para el color de fondo
+var vfondo2 = "#3aa655";
+var vtrig = '?';
+var vumbral = 700;
+
+var pares = [];
+var valo = [];
+var cadena = "";
+var color_anterior;
+var cambiaCamaraAlterna = true;  // Por defecto es  ptica
+var camaraHD = '<iframe src="./camara-2da-fija.php"  width ="637" height="476">  </iframe>';
+var camaraBajaD = '<img   src="http://video.labremotos.fi.uba.ar:8092//videostream.cgi?user=alberto&pwd=leva2057" controls width="640" height="480" alt="Imagenes_Lab_remotos"/>';
+var vrojo, vverde, vazul;
+// Prototipo XML
+
+Array.prototype.GeneraXML = function() {
+  var i, x=30, y=850;
+  var xx, yy;
+
+  var inicioXML = '<?xml version="1.0"?>\r\n<?mso-application progid="Excel.Sheet"?>\r\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:html="http://www.w3.org/TR/REC-html40">\r\n<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><LastAuthor>Andres</LastAuthor><Revision>0</Revision><TotalTime>0</TotalTime><Created>2019-06-06T15:10:37Z</Created><Paragraphs>es-AR</Paragraphs><Version>16.00</Version></DocumentProperties><OfficeDocumentSettings xmlns="urn:schemas-microsoft-com:office:office"><AllowPNG/></OfficeDocumentSettings><ExcelWorkbook xmlns="urn:schemas-microsoft-com:office:excel"><WindowHeight>8190</WindowHeight><WindowWidth>16380</WindowWidth><WindowTopX>32767</WindowTopX><WindowTopY>32767</WindowTopY><TabRatio>500</TabRatio><ProtectStructure>False</ProtectStructure><ProtectWindows>False</ProtectWindows></ExcelWorkbook><Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Bottom"/><Borders/><Font ss:FontName="Arial" x:Family="Swiss"/><Interior/><NumberFormat/><Protection/></Style></Styles><Worksheet ss:Name="Hoja1"><Table ss:ExpandedColumnCount="1025" ss:ExpandedRowCount="251" x:FullColumns="1"  x:FullRows="1"><Column ss:AutoFitWidth="0" ss:Width="60.75" ss:Span="1024"/><Row><Cell><Data ss:Type="String">Tiempo</Data></Cell><Cell><Data ss:Type="String">Intensidad</Data></Cell></Row>';
+
+
+
+
+
+  var finalXML = '\n\r</Table>\n\r<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:StartPageNumber="1"/>\n\r<Header x:Margin="0.78749999999999998"    x:Data="&amp;C&amp;&quot;Times New Roman,Normal&quot;&amp;12&amp;A"/>\n\r<Footer x:Margin="0.78749999999999998" x:Data="&amp;C&amp;&quot;Times New Roman,Normal&quot;&amp;12P gina &amp;P"/>\n<PageMargins x:Bottom="1.05277777777778" x:Left="0.78749999999999998" x:Right="0.78749999999999998" x:Top="1.05277777777778"/>\n\r</PageSetup>\n\r<Print>\n\r<ValidPrinterInfo/>\n\r<PaperSizeIndex>9</PaperSizeIndex>\n\r <HorizontalResolution>300</HorizontalResolution>\n\r<VerticalResolution>300</VerticalResolution>\n\r</Print>\n\r<Selected/>\n\r<ProtectObjects>False</ProtectObjects>\n\r<ProtectScenarios>False</ProtectScenarios>\n\r</WorksheetOptions>\n\r</Worksheet>\n\r</Workbook>\n\r';
+
+
+
+
+ var componeXML = '\r\n<Row>\n<Cell><Data ss:Type="Number">'+x.toString()+'</Data></Cell><Cell><Data ss:Type="Number">'+y.toString()+'</Data></Cell>\n</Row>';
+
+   
+
+  for (i = 0; i < this.length; i++) {
+    // this[i] = this[i].toString();
+
+    xx = this[i][0];
+    yy = this[i][1];
+
+    componeXML = '\r\n<Row>\r\n<Cell><Data ss:Type="Number">'+xx.toString()+'</Data></Cell>\n\r<Cell><Data ss:Type="Number">'+yy.toString()+'</Data></Cell>\x0D\n</Row>';
+
+    inicioXML += componeXML;
+  }
+
+     inicioXML += finalXML;
+
+     return inicioXML;
+};
+
+
+// Prototipo 2 Columnas XY
+
+
+Array.prototype.GeneraXY = function() {
+  
+  var i;     
+  var sale_cadena = "";
+
+  for (i = 0; i < this.length; i++) {
+    // this[i] = this[i].toString();
+
+    
+
+    sale_cadena += this[i][0].toString() + "," + " " + this[i][1].toString() + "\n";
+  }     
+
+     return sale_cadena;
+};
+
+
+
+
+
+function hex2rgb(hex){
+    var c;
+
+    var vvrojo;
+    var vverde;
+    var vvazul;
+
+    if(/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)){
+        c= hex.substring(1).split('');
+        if(c.length== 3){
+            c= [c[0], c[0], c[1], c[1], c[2], c[2]];
+        }
+        c= '0x'+c.join('')   ;
+        vvrojo = (c>>16)&255 ;
+        vverde =  (c>>8)&255 ;
+        vvazul =  c&255  ;
+        // return 'rgba('+[(c>>16)&255, (c>>8)&255, c&255].join(',')+',1)';
+
+        var resultado = {
+        r: vvrojo,
+        g: vverde,
+        b: vvazul
+    }
+
+     return resultado;
+    }
+    throw new Error('Bad Hex');
+}
+
+
+/*
+
+function hex2rgb( colour ) {
+    var r,g,b;
+    var vvrojo;
+    var vverde;
+    var vvazul;
+
+    if ( colour.charAt(0) == '#' ) {
+        colour = colour.substr(1);
+    }
+    if ( colour.length == 3 ) {
+        colour = colour.substr(0,1) + colour.substr(0,1) + colour.substr(1,2) + colour.substr(1,2) + colour.substr(2,3) + colour.substr(2,3);
+    }
+    r = colour.charAt(0) + '' + colour.charAt(1);
+    g = colour.charAt(2) + '' + colour.charAt(3);
+    b = colour.charAt(4) + '' + colour.charAt(5);
+// Prototipo XML
+
+Array.prototype.GeneraXML = function() {
+  var i, x=30, y=850;
+  var xx, yy;
+
+  var inicioXML = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office"  xmlns:x="urn:schemas-microsoft-com:office:excel"  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"  xmlns:html="http://www.w3.org/TR/REC-html40"><DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><LastAuthor>Andres</LastAuthor><Revision>0</Revision><TotalTime>0</TotalTime><Created>2019-06-06T15:10:37Z</Created><Paragraphs>es-AR</Paragraphs><Version>16.00</Version></DocumentProperties><OfficeDocumentSettings xmlns="urn:schemas-microsoft-com:office:office"><AllowPNG/></OfficeDocumentSettings><ExcelWorkbook xmlns="urn:schemas-microsoft-com:office:excel">  <WindowHeight>8190</WindowHeight><WindowWidth>16380</WindowWidth><WindowTopX>32767</WindowTopX><WindowTopY>32767</WindowTopY><TabRatio>500</TabRatio><ProtectStructure>False</ProtectStructure>  <ProtectWindows>False</ProtectWindows></ExcelWorkbook><Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Bottom"/><Borders/><Font ss:FontName="Arial" x:Family="Swiss"/><Interior/>   <NumberFormat/><Protection/></Style></Styles><Worksheet ss:Name="Hoja1"><Table ss:ExpandedColumnCount="1025" ss:ExpandedRowCount="251" x:FullColumns="1" x:FullRows="1"><Column ss:AutoFitWidth="0"  ss:Width="60.75" ss:Span="1024"/><Row><Cell><Data ss:Type="String">Tiempo</Data></Cell><Cell><Data ss:Type="String">Intensidad</Data></Cell></Row>';
+
+  var finalXML = ' </Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:StartPageNumber="1"/><Header x:Margin="0.78749999999999998"    x:Data="&amp;C&amp;&quot;Times New Roman,Normal&quot;&amp;12&amp;A"/><Footer x:Margin="0.78749999999999998" x:Data="&amp;C&amp;&quot;Times New Roman,Normal&quot;&amp;12P gina &amp;P"/><PageMargins x:Bottom="1.05277777777778" x:Left="0.78749999999999998" x:Right="0.78749999999999998" x:Top="1.05277777777778"/></PageSetup><Print><ValidPrinterInfo/><PaperSizeIndex>9</PaperSizeIndex>  <HorizontalResolution>300</HorizontalResolution><VerticalResolution>300</VerticalResolution></Print><Selected/><ProtectObjects>False</ProtectObjects><ProtectScenarios>False</ProtectScenarios></WorksheetOptions></Worksheet></Workbook>';
+
+  var componeXML = '<Row><Cell><Data ss:Type="Number">'+x.toString()+'</Data></Cell><Cell><Data ss:Type="Number">'+y.toString()+'</Data></Cell></Row>';
+
+   
+
+  for (i = 0; i < this.length; i++) {
+    // this[i] = this[i].toString();
+
+    xx = this[i][0];
+    yy = this[i][1];
+
+    componeXML = '<Row ss:Height="12,8126"><Cell><Data ss:Type="Number">'+xx.toString()+'</Data></Cell><Cell><Data ss:Type="Number">'+yy.toString()+'</Data></Cell></Row>';
+
+    inicioXML += componeXML;
+  }
+
+     inicioXML += finalXML;
+
+     return inicioXML;
+};
+
+
+// Prototipo 2 Columnas XY
+
+
+Array.prototype.GeneraXY = function() {
+  
+  var i;     
+  var sale_cadena = "";
+
+  for (i = 0; i < this.length; i++) {
+    // this[i] = this[i].toString();
+
+    
+
+    sale_cadena += this[i][0].toString() + "," + " " + this[i][1].toString() + "\n";
+  }     
+
+     return sale_cadena;
+};
+
+
+
+    vvrojo = parseInt( r,16 );
+    vverde = parseInt( g,16 );
+    vvazul = parseInt( b ,16);
+
+    // return 'rgb(' + r + ',' + g + ',' + b + ')';
+
+    var resultado = {
+        r: vvrojo,
+        g: vverde,
+        b: vvazul
+    }
+
+     return resultado;
+}?    
+
+
+
+function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16)
+    } : null;
+}
+*/
+
+function rgbToHex(r, g, b) {
+    return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+
+
+function componentToHex(c) {
+    var hex = c.toString(16);
+    return hex.length == 1 ? "0" + hex : hex;
+}
+
+function rgbToHex2(r, g, b) {
+    return "#" + componentToHex(r) + componentToHex(g) + componentToHex(b);
+}
+
+
+function CrearValoresXY(cuantos, numerositos) {
+
+			 if (pares.length > 0)   pares = pares.slice(1);
+
+                         if ( cuantos > numerositos.length ) cuantos = numerositos.length;
+
+			
+			for (var kk = 0; kk < cuantos; kk++) {
+
+				var  y = numerositos[kk] / 4;
+
+				if (y < 0) {
+					y = 0;
+				} else if (y > 100) {
+					y = 100;
+				}
+
+				pares.push(y);
+			}
+
+			
+			
+			for (var i = 0; i < pares.length; ++i) {
+
+				valo.push([i, pares[i]]);
+			}
+
+			return valo;
+
+}
+
+
+
+
+
+//--- Funcion para crear un par ordenado... Esta es la que usa el gr fico ahora...
+
+
+function parOrdenado( valos ) {
+
+
+
+
+
+var pares = [];
+
+			for (var i = 0; i < valos.length; ++i) {
+
+				pares.push([cambiaCamaraAlterna ? i/10.38 : i*10, valos[i]])
+
+			}
+
+
+
+			return pares;
+
+
+}
+
+//--- parOrdenado( ObtenerValores(cadena) )
+
+
+function tomar_medidas(cual) {
+
+// document.getElementById('action').value = "lee";
+
+value = cual;
+port=$("#com2").val();
+$("#valores").hide(1000);
+$.post('mediciones.php',{message:value,port:port},function(valores){
+$("#valores").text(valores).show(1000);
+});
+
+     }
+
+// La famosa caballito de batalla... de los LAB REM
+
+ function button_press(val){
+ document.getElementById('action').value = val ;
+ //alert(val); \n //alert(document.getElementById('action').value); \n //document.getElementById('ButtonPad').submit() ;
+ }
+
+
+// Peque o engrendo para crear un textarea: En busca de la varable grande perdida, para muuchos datos...
+
+var xo;
+
+
+function variable_grande(nomid) {
+  xo = document.createElement("TEXTAREA");
+  var te = document.createTextNode("Datos recibidos");
+  xo.appendChild(te);
+  document.body.appendChild(xo);
+  // xo.setAttribute("id", "crudos");
+  xo.setAttribute("width", "100");
+
+/*
+
+element.width = '100px'
+element.style.width = '100px'
+element.setAttribute('width','100px')
+element.style.setAttribute('width','100px')
+
+*/
+  // xo.setAttribute("width", "100px");
+  // xo.setAttribute("height", "400px");
+   xo.style.width = '240px';
+   xo.style.height = '350px';
+   xo.id = nomid;
+  document.getElementById("valores").appendChild(xo);
+}
+
+
+
+function enviarComandosDirectos( valor) {
+
+var puerto;
+ 
+ puerto=$("#com1").val();
+
+ $("#verRespuesta").hide(50);
+ $.post('arduino.php',{message:valor,port:puerto},function(respuesta){
+ $("#verRespuesta").html(respuesta).show(50);
+ });
+    
+
+
+}
+
+// Alternar C maras com n --> HD
+
+
+
+function cambiaCamaraHD() {
+
+
+if( cambiaCamaraAlterna ) {
+
+cambiaCamaraAlterna = false;
+
+document.getElementById("caja_de_las_camaras").innerHTML = camaraHD;
+
+} else {
+
+cambiaCamaraAlterna = true;
+
+document.getElementById("caja_de_las_camaras").innerHTML = camaraBajaD;
+
+  }
+
+}
+
+
+
+
+
+
+
+function abreVentanaRobot() {
+
+
+// document.getElementById('valores').innerHTML = document.getElementById('response').innerHTML;
+
+cadena = document.getElementById('response').innerText;
+
+ cadeni = cadena.substring(0, 1000);
+
+// document.getElementById('valores').innerText = getRandomData().join("!");
+
+// document.getElementById('valores').innerText = EscalarValores(ObtenerValores(cadena)).join("!");
+
+ document.getElementById('valores').innerHTML = EscalarValores(ObtenerValores(cadena)).join("<br>");
+
+//document.getElementById('valores').innerText = CrearValoresXY(300, EscalarValores(ObtenerValores(cadena))).join("-");
+
+
+
+document.getElementById('tamanio').innerText = "Tama o: " + cadena.length;
+
+
+document.getElementById('entero').innerText = "Entero";
+
+
+// document.getElementById('valores').innerHTML = " Todo definido Genial ";
+
+// ventanitaRobot = window.open('http://nucleo.labremotos.fi.uba.ar/camrobot.html','_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=500,left=500,width=520,height=400');
+
+}
+
+function abreVentanaPiano() {
+
+
+ventanitaPiano = window.open('http://nucleo.labremotos.fi.uba.ar/piano.html','_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=500,left=500,width=520,height=400');
+
+}
+
+function cierraVentanaRobot() {
+
+
+ventanitaRobot.close();
+
+
+
+}
+
+function cierraVentanaPiano() {
+
+
+ ventanitaPiano.close();
+
+
+
+
+}
+
+// Ayuda please...
+
+function abreVentanaAyuda() {
+
+
+ventanitaAyuda = window.open('http://nucleo.labremotos.fi.uba.ar/ayuda.html','_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=500,left=500,width=800,height=700');
+
+}
+
+
+function cierraVentanaAyuda() {
+
+
+ ventanitaAyuda.close();
+
+
+
+
+}
+
+
+// Audio please...
+
+function abreVentanaAudio() {
+
+
+ventanitaAudio = window.open('http://nucleo.labremotos.fi.uba.ar:8090/labrem.mp3','_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=370,left=500,width=800,height=700');
+
+}
+
+
+
+function cierraVentanaAudio() {
+  if (typeof ventanitaAudio !== "undefined" && ventanitaAudio && !ventanitaAudio.closed) {
+    ventanitaAudio.close();
+  }
+}
+
+// Audio please...
+
+function abreVentanaMedidas() {
+
+
+ventanitaMedidas = window.open('http://nucleo.labremotos.fi.uba.ar/medidas.html','_blank', 'toolbar=yes,scrollbars=yes,resizable=yes,top=370,left=500,width=800,height=700');
+
+}
+
+
+function cierraVentanaMedidas() {
+
+
+ ventanitaMedidas.close();
+
+
+
+
+}
+
+
+</script>
+</div>
+<div id="tab-teoria" class="labrem-tab-panel active">
+  <div class="labrem-theory-box">
+    <h4 style="font-size:28px;color:#000000;">Teor&iacute;a de las experiencias</h4>
+    <p style= "margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">En esta pesta&ntilde;a encontr&aacute;s el marco conceptual y experimental para interpretar resultados, justificar decisiones experimentales y construir conclusiones con criterio cient&iacute;fico.</p>
+
+    <ul class="nav nav-pills labrem-theory-subtabs" role="tablist">
+      <li role="presentation" class="active"><a href="#teoria-difraccion" aria-controls="teoria-difraccion" role="tab" data-toggle="tab">Óptica Física: Red de difracción</a></li>
+      <li role="presentation"><a href="#teoria-kundt" aria-controls="teoria-kundt" role="tab" data-toggle="tab">Ondas mecánicas: Tubo de Kundt</a></li>
+    </ul>
+
+    <div class="tab-content">
+      <div role="tabpanel" class="tab-pane active" id="teoria-difraccion">
+        <div class="labrem-theory-grid">
+          <div class="labrem-theory-card">
+            <h4>Objetivos de la experiencia</h4>
+            <ul style="margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">
+              <li>Observar el comportamiento ondulatorio de la luz.</li>
+              <li>Reconocer los fen&oacute;menos de interferencia y difracci&oacute;n presentes en la experiencia.</li>
+              <li>Operar el laboratorio remoto para la realizaci&oacute;n experimental y la toma de datos necesaria.</li>
+              <li>Calcular la constante de una red de difracci&oacute;n.</li>
+              <li>Analizar la coherencia de los datos obtenidos para el c&aacute;lculo correspondiente.</li>
+              <li>Relacionar los resultados experimentales con los modelos teóricos.</li>
+            </ul>
+          </div>
+          <div class="labrem-theory-card">
+            <h4>Fen&oacute;meno f&iacute;sico</h4>
+            <p style= "margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">Los fenómenos físicos presentes en esta experiencia son la interferencia y la difracción que ocurre cuando un haz de luz coherente atraviesa una red de difracción.  Llamamos interferencia a la superposición de dos o más ondas de igual frecuencia y longitud de onda que se propagan en el mismo sentido y que son coherentes, o sea que la diferencia de fase es constante en el tiempo durante el cual se desarrolla la experiencia. Mientras que el fenómeno de difracción, se produce cuando se interpone en la trayectoria de un haz de rayos luminosos un diafragma, un orificio o ranura, cuyo ancho o diámetro no es muy superior a la longitud de onda del mismo.</p>
+          </div>
+        </div>
+
+        <div class="labrem-theory-section">
+          <h4>Marco te&oacute;rico</h4>
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">Si se aumenta el número de ranuras en un experimento de interferencia (manteniendo constante la separación entre ranuras adyacentes), se obtienen patrones de interferencia donde los máximos ocupan las mismas posiciones que con dos ranuras, pero son progresivamente más angostos. Por ser estos máximos tan angostos, se puede medir con una precisión muy grande su posición angular y, por lo tanto, su longitud de onda. Este efecto tiene muchas aplicaciones relevantes.</em></p>
+          <p style= "margin-top: 20px; font-weight: bold; text-align: justify;font-size: 14px;color:#000000;">Red de difracci&oacute;n</em></p>
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">Una serie de ranuras paralelas en gran número, todas del mismo ancho y separadas por distancias iguales d entre sus centros, recibe el nombre de red de difracción (Figura 1). Es decir, es un conjunto repetitivo de elementos difractores igualmente espaciados (aberturas u obstáculos), los cuales producen alteraciones periódicas en la fase, y/o amplitud de la onda luminosa en estudio.</em></p>
+          <img src="img/figura1optica.png" alt="Red de difraccion" style="width:50%; max-width:150px; display: block; margin:0 auto; margin-top: 25px;">
+          <p style=margin-top:8px; font-style:italic; color#555;"> Figura 1: Red de difracci&oacute;n</p>
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">Las redes que se utilizan en esta experiencia son planas, rectangulares y de algunos centímetros de lado. El espaciamiento d entre rendijas es muy pequeño y el número N de rendijas es generalmente grande. La constante de red C es el número de rendijas por milímetro. Por ejemplo, para una red con C = 600 líneas/mm, entonces, la distancia entre las ranuras es d = 1/600 mm = 1,67 µm. En la figura 2 se puede observar un esquema de la distribución del patrón observado en una pantalla a una distancia D de la red.</em></p> 
+          <img src="img/figura2optica.png" alt="Esquema optica" style="width:50%; max-width:250px;display: block; margin:0 auto; margin-top: 25px;">
+          <p style=margin-top:8px; font-style:italic; color#555;"> Figura 2: Esquema de distribuci&oacute;n del patr&oacute;n</p>
+          <p style= "margin-top: 20px; font-weight: bold; text-align: justify;font-size: 14px;color:#000000;">Condici&oacute;n de máximos de intensidad para una red de difracción</em></p>
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">En una red de difracción se superponen los fenómenos de interferencia y difracción. Las posiciones de los máximos son independientes del número de ranuras y del ancho de cada ranura, ya que surgen de la interferencia. Las posiciones de los maximos de intensidad (Y) se pueden calcular con la siguiente expresion:</em></p> 
+          <p style= "margin-top: 20px; font-weight: bold; text-align: center;font-size: 14px;color:#000000;"><strong>sen θ = nλ / d</strong> &nbsp;&nbsp</p>
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">Si el &aacute;ngulo &theta; es pequeño se puede hacer la aproximaci&oacute;n a que los puntos de m&aacute;xima intensidad que se observan en la pantalla son:</em></p> 
+          <p style= "margin-top: 20px; font-weight: bold; text-align: center;font-size: 14px;color:#000000;"><strong>y = nλ D / d</strong></p>
+          <p style= "margin-top: 20px; font-weight: bold; text-align: center;font-size: 12px;color:#000000;">(para <em>n = 1, 2, 3, …</em>)</p>
+          
+        </div>
+
+
+        <div class="labrem-theory-section">
+          <h4>Simulador de nuestra experiencia</h4>
+          <ul>
+          
+         <div id="contenedor-difraccion" style="background:#0f172a; padding:25px; border-radius:12px; color:#f1f5f9; border:1px solid #1e293b; margin:20px 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; position:relative; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3); overflow: hidden;">
+    
+    <div style="position:absolute; top:5px; right:15px; background:#f1f5f9; padding:6px 12px; border-radius:4px; border:1px solid #cbd5e1; color:#334155; display:flex; align-items:center; gap:10px; z-index:10; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="width:22px; height:22px; border:1.5px solid #64748b; border-radius:4px; display:flex; align-items:center; justify-content:center;">
+             <div style="width:14px; height:14px; background:repeating-linear-gradient(90deg, #64748b, #64748b 1px, transparent 1px, transparent 3px); border-radius:50%;"></div>
+        </div>
+        <div style="line-height:1.1;">
+            <span style="font-weight:bold; font-size:11px; letter-spacing:0.5px; color:#1e293b;">LAB<span style="color:#64748b;">REMOTO</span></span><br>
+            <span style="font-size:8px; color:#94a3b8; font-weight:600;">LEVA &middot; FIUBA</span>
+        </div>
+    </div>
+
+    <h3 style="color:#f8fafc; margin-top:0; font-weight:600; font-size:1.4em; letter-spacing: -0.025em;">Laboratorio de Óptica: Difracción</h3>
+    
+    <div style="display:flex; flex-wrap:wrap; gap:20px; margin-bottom:20px; background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;">
+        <div>
+            <button id="btn_laser" style="background:#334155; color:#f1f5f9; border:1px solid #475569; padding:8px 20px; cursor:pointer; border-radius:6px; font-weight:bold; transition: all 0.2s; min-width:140px;">ENCENDER LÁSER</button>
+        </div>
+        <div style="font-size:14px; color:#94a3b8; display:flex; align-items:center; gap:10px;">
+            Red: 
+            <select id="sim_red" style="background:#0f172a; color:#38bdf8; border:1px solid #334155; padding:5px; border-radius:4px; font-family:monospace; cursor:pointer;">
+                <option value="C1">C1</option>
+                <option value="C2" selected>C2</option>
+                <option value="C3">C3</option>
+            </select>
+        </div>
+        <div style="font-size:14px; color:#94a3b8; display:flex; align-items:center; gap:10px;">
+            Ajuste Fino: <input type="range" id="sim_rot" min="-15" max="15" value="0" step="0.1" style="accent-color:#38bdf8; cursor:pointer;">
+        </div>
+    </div>
+
+    <div style="font-size:0.7em; color:#64748b; text-transform:uppercase; margin-bottom:5px; font-weight:700;">1. Vista de Cámara (Frontal)</div>
+    <canvas id="canvasPatron" width="700" height="100" style="background:#020617; border:1px solid #1e293b; width:100%; display:block; margin-bottom:15px; border-radius:6px;"></canvas>
+    
+    <div style="font-size:0.7em; color:#64748b; text-transform:uppercase; margin-bottom:5px; font-weight:700;">2. Esquema Lateral (Trayectorias Animadas)</div>
+    <canvas id="canvasEsquema" width="700" height="200" style="background:#020617; border:1px solid #1e293b; width:100%; display:block; margin-bottom:15px; border-radius:6px;"></canvas>
+
+    <div style="font-size:0.7em; color:#64748b; text-transform:uppercase; margin-bottom:5px; font-weight:700;">3. Perfil de Intensidad CIS</div>
+    <canvas id="canvasGrafico" width="700" height="150" style="background:#020617; border:1px solid #1e293b; width:100%; display:block; border-radius:6px;"></canvas>
+</div>';
+         
+ </ul>        
+         
+         
+         
+        </div>
+        
+        
+           <div class="labrem-theory-section">
+          <h4>Descripci&oacute;n de la experiencia</h4>
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">La experiencia está formada por un laser monocromático rojo con una longitud de onda de 680nm que apunta a una sistema de rueda giratoria con orificios en donde se encuentran alojados distintas redes de difracción. Al activar el laser, si la rueda está  bien posicionada se observa a través de la camara web el patrón de interferencia-difracción que se forma sobre una superficie que posee un sensor CIS que detecta la intensidad porcentual, a una distancia D=(20,0 +/- 0,5)cm. Este patrón de interferencia y difraccion también se muestra un gráfico de la intensidad porcentual en funci&oacute;n de la posici&oacute;n relativa a un extremo del sensor.
+          
+        </div>
+
+        <div class="labrem-theory-section">
+          <h4>Metodolog&iacute;a de medici&oacute;n recomendada</h4>
+          <ol style= "margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">
+            <li>Encender laser.</li>
+            <li>Verificar con la cámara si se observa el patrón de interferencia-difracción y tomar nota de la distancia entre máximos de manera visual.</li>
+            <li>En caso de ser necesario, alinear el patrón usando el ajuste fino.</li>
+            <li>Con un celular o mediante captura de pantalla guardar la imagen que se muestra en la c&aacute;mara web donde se observa el patr&oacute;n formado.</li>
+            <li>De acuerdo al modelo f&iacute;sico bajo estudio, realizando las suposiciones que considere pertinentes, calcular la constante de la red.</li>
+            <li>De manera opcional puede realizar la toma de datos del gr&aacute;fico, exportarlos en un archivo .txt y mediante herramientas de an&aacute;lisis de datos, calcular la constante de la red. Luego, comparar los resultados obtenidos de manera visual con los obtenidos mediante an&aacute;lisis de datos.</li>
+
+          </ol>
+        </div>
+      </div>
+
+            <div role="tabpanel" class="tab-pane" id="teoria-kundt">
+        <div class="labrem-theory-grid">
+          <div class="labrem-theory-card">
+            <h4>Objetivos de la experiencia</h4>
+            <ul style="margin-top: 20px; text-align: justify;font-size: 14px;color:#000000;">
+              <li>Observar el comportamiento ondulatorio del sonido.</li>
+              <li>Reconocer la formación de ondas estacionarias cuando se excita con cierta frecuencia a un tubo cerrado de longitud L (variable) presente en la experiencia.</li>
+              <li>Operar el laboratorio remoto para la realización experimental y la toma de datos necesaria.</li>
+              <li>Calcular la velocidad de propagación del sonido, a cierta temperatura.</li>
+              <li>Analizar la coherencia de los datos obtenidos para el cálculo correspondiente.</li>
+              <li>Relacionar los resultados experimentales con los modelos teóricos.</li>
+            </ul>
+          </div>
+          <div class="labrem-theory-card">
+            <h4>Fen&oacute;meno f&iacute;sico</h4>
+            <p style= "margin-top: 20px; text-align: justify;font-size: 14px;;color:#000000;">Cuando una onda sonora se propaga dentro de un tubo, se refleja en sus extremos. La superposición de la onda incidente y la reflejada da lugar a una onda estacionaria caracterizada por nodos (puntos de oscilación nula) y vientres o antinodos (puntos donde la oscilación es máxima). En el aire es importante distinguir: nodos de desplazamiento (donde las partículas de aire no se mueven) que coinciden con vientres de presión; recíprocamente, los vientres de desplazamiento coinciden con nodos de presión. Las posiciones de estos puntos dependen estrictamente de las condiciones de contorno del tubo.</p>
+          </div>
+        </div>
+
+        <div class="labrem-theory-section">
+          <h4>Marco te&oacute;rico</h4>
+          
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;;color:#000000;">La base te&oacute;rica del Tubo de Kundt se centra en el estudio de las ondas estacionarias y su discretizaci&oacute;n en modos normales.
+           
+Las ondas estacionarias son un caso particular del fen&oacute;meno de interferencia de ondas, pues se forman por la superposici&oacute;n de dos ondas con iguales amplitudes y longitudes, que se desplazan en la misma direcci&oacute;n pero en sentidos opuestos. Es lo que sucede, por ejemplo, en un tubo sonoro. Este tipo de ondas confinadas en un espacio, como por ejemplo una cuerda, un tubo con aire o una membrana, dan lugar, adem&aacute;s, a la formaci&oacute;n de un modo normal de vibraci&oacute;n cuando se excita al sistema con una de las frecuencias propias (resonancia). En el caso del tubo de Kundt (Figura 1), las ondas estacionarias se encuentran en el interior de un tubo que suele tener uno de los extremos cerrado. Cuando el tubo est&aacute; cerrado por ambos extremos se denomina tubo cerrado. 
+</div>
+          <div style="text-align:center;">
+          <img src="img/tubo.png" alt="Esquema de Kundt" style="width:80%; max-width:600px;">
+          <div style=margin-top:8px; font-style:italic; color#555;"> Figura 1: Esquema de un tubo de Kundt</div>
+          <div class="labrem-theory-section">
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;;color:#000000;"> El fundamento de la formación de las ondas estacionarias y de los modos normales, es aplicable a los instrumentos musicales como los instrumentos de viento, ya que se generan ondas confinadas en tubos sonoros, o los instrumentos de cuerda, puesto que se generan en ellos ondas confinadas en cuerdas.
+
+En las ondas estacionarias en tubos, cada molécula de gas oscila en torno a su posición de equilibrio cuando el tubo se excita a una determinada frecuencia. Existen dos tipos de posiciones importantes en las ondas estacionarias: los nodos y los vientres. Los nodos son aquellas posiciones donde las moléculas permanecen inmóviles y los vientres son aquellas posiciones donde las moléculas presentan un movimiento oscilatorio con la amplitud máxima. Dicha amplitud en ausencia de absorción y amortiguamiento, es igual al doble de la amplitud de las ondas que inicialmente se superponen para formarla. La ecuación que describe una onda estacionaria se puede determinar a partir de la superposición de una onda incidente y una onda reflejada en la misma dirección y sentidos opuestos; las dos ondas tienen la misma longitud de onda y en una primera aproximación también tienen la misma amplitud. </p>
+          
+          <img src="img/Kundt.gif" alt = "Animación Tubo de Kundt (fuente: Wikipedia)" style= "width: 80%; max-width: 500px; display: block; margin:0 auto; margin-top: 25px;">
+                    <div style=margin-top:8px; font-style:italic; color#555;"> Figura 2: Animación de un tubo de Kundt</div>
+
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;;color:#000000;">Si se supone que en x=0, el estado de perturbación representado por la onda resultante es siempre cero, lo que corresponde a un extremo cerrado, y (x=0;t), se obtiene la siguiente ecuación de la onda estacionaria para el desplazamiento de las moléculas del gas, respecto al medio sin perturbar.</p>
+          <div class="labrem-theory-equation"style="font-size:22px;">y<sub>(x,t)</sub> = 2A sin (kx) . cos(wt)</div>
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;;color:#000000;">A partir de la ecuación anteriormente expuesta se puede deducir la posición de los nodos (posiciones de reposo) y de los vientres (posiciones de oscilación máxima) en la onda estacionaria.</p>
+          <div class="labrem-theory-equation" style="font-size:22px; display: flex; align-items: center;justify-content: center;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;; gap: 8px;">
+    f<sub>n</sub> = 
+    <span style="display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;">
+        <span style="border-bottom: 1px solid; padding: 0 5px;">n &middot; v</span>
+        <span>2L</span>
+    </span>
+</div>
+          <p style= "margin-top: 20px; text-align: justify;font-size: 14px;;color:#000000;">Midiendo la separaci&oacute;n entre nodos consecutivos (d) se obtiene <em>&lambda;</em> ( <em>&lambda;</em> = 2d). Con la frecuencia de excitaci&oacute;n <em>f</em>, se calcula la velocidad del sonido <em>v</em>.</p>
+        </div>
+
+        <div class="labrem-theory-section">
+          <h4>Descripción de la experiencia remota</h4>
+          <ul>
+<p style="margin-top: 20px; text-align: justify; font-size: 14px; color: #000000;">
+    La experiencia consiste en un tubo cerrado en ambos extremos. Mientras que uno de los extremos es fijo, el opuesto está conformado por un pistón móvil que permite variar la longitud efectiva (<i>L</i>) de la cavidad. Solidarios a este pistón se encuentran un altavoz y un micrófono. A través de la interfaz de control, el usuario puede ajustar la frecuencia de excitación del sistema mediante el altavoz y desplazar el pistón hasta identificar las longitudes de resonancia donde se genera una onda estacionaria, analizando para ello el registro del micrófono y el gráfico generado en tiempo real en la página.
+</p>
+          </ul>
+        </div>
+        
+        <div class="labrem-theory-section">
+
+
+          <h4>Simulador de nuestra experiencia</h4> 
+          <ul>
+
+
+<div id="contenedor-kundt" style="background:#0f172a; padding:25px; border-radius:12px; color:#f1f5f9; border:1px solid #1e293b; margin:20px 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; position:relative; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3); overflow: hidden;">
+    
+    <!-- Etiqueta Logo LabRemoto (Ubicada en la esquina superior izquierda interna del tubo) -->
+    <div style="position:absolute; top:190px; left:75px; background:rgba(241, 245, 249, 0.6); padding:3px 8px; border-radius:2px; border:1px solid rgba(255,255,255,0.2); color:#1e293b; display:flex; align-items:center; gap:6px; z-index:10; pointer-events:none; backdrop-filter: blur(1px);">
+        <div style="width:16px; height:16px; border:1px solid #475569; border-radius:2px; display:flex; align-items:center; justify-content:center;">
+             <div style="width:8px; height:8px; background:repeating-linear-gradient(90deg, #475569, #475569 1px, transparent 1px, transparent 2px); border-radius:50%;"></div>
+        </div>
+        <div style="line-height:1;">
+            <span style="font-weight:bold; font-size:8px; letter-spacing:0.3px; color:#0f172a;">LAB<span style="color:#475569;">REMOTO</span></span><br>
+            <span style="font-size:6.5px; color:#64748b; font-weight:600;">LEVA &middot; FIUBA</span>
+        </div>
+    </div>
+
+    <h3 style="color:#f8fafc; margin-top:0; font-weight:600; font-size:1.4em; letter-spacing: -0.025em;">TUBO DE KUNDT</h3>
+    
+    <div style="display:flex; flex-wrap:wrap; gap:20px; margin-bottom:25px; background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155;">
+        <div style="font-size:14px; color:#94a3b8;">
+            Frecuencia: <input type="range" id="sim_frec" min="100" max="2000" value="1500" step="10" style="vertical-align:middle; cursor:pointer; accent-color:#38bdf8;"> 
+            <span id="sim_frec_val" style="color:#38bdf8; font-family:monospace; font-weight:bold; font-size:1.1em;">1500</span> Hz
+        </div>
+        <div style="font-size:14px; color:#94a3b8;">
+            Largo (L): <input type="range" id="sim_largo" min="10" max="34.5" value="25" step="0.05" style="vertical-align:middle; cursor:pointer; accent-color:#38bdf8;"> 
+            <span id="sim_largo_val" style="color:#38bdf8; font-family:monospace; font-weight:bold; font-size:1.1em;">25.00</span> cm
+        </div>
+    </div>
+
+    <canvas id="canvasResonancia" width="700" height="180" style="background:#020617; border:1px solid #1e293b; width:100%; display:block; border-radius:6px; box-shadow: inset 0 4px 12px rgba(0,0,0,0.6);"></canvas>
+    
+    <div style="margin-top: 12px; display: flex; gap: 25px; font-size: 0.8em; color: #94a3b8; justify-content: center; background: #0a0f1d; padding: 10px; border-radius: 6px; border: 1px solid #1e293b;">
+        <span><strong style="color: #ef4444; font-size: 1.2em; vertical-align: middle;">&bull;</strong> Micr&oacute;fono (Fijo)</span>
+        <span><strong style="color: #38bdf8; letter-spacing: -1px;">░░</strong> Zonas de mayor presi&oacute;n</span>
+    </div>
+
+    <div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155; margin-top:15px;">
+        <span style="font-size:0.8em; color:#94a3b8; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Intensidad en el Micr&oacute;fono (Derecha)</span>
+        <div style="width:100%; height:12px; background:#020617; margin-top:8px; border-radius:6px; overflow:hidden; border: 1px solid #334155;">
+            <div id="vumetro_barra" style="width:0%; height:100%; background:linear-gradient(90deg, #991b1b, #ef4444); box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); transition: width 0.05s;"></div>
+        </div>
+    </div>
+</div>';
+
+
+
+          </ul>
+        </div>
+
+      <div class="labrem-theory-section">
+    <h4>Metodolog&iacute;a de medici&oacute;n recomendada</h4>
+    <ol style="margin-top: 20px; font-size:14px; text-align: left; color:#000000;">
+        <li>Establecer una frecuencia de excitaci&oacute;n constante a trav&eacute;s de la interfaz y esperar a que la se&ntilde;al del altavoz se estabilice.</li>
+        <li>Desplazar el pist&oacute;n gradualmente, observando en el gr&aacute;fico la variaci&oacute;n de la amplitud captada hasta detectar un m&aacute;ximo de presi&oacute;n (resonancia).</li>
+        <li>Registrar las longitudes del tubo (<em>L<sub>n</sub></em>) para las cuales se producen m&aacute;ximos sucesivos, asegurando que el sistema alcance el r&eacute;gimen estacionario.</li>
+        <li>Determinar la longitud de onda (<em>&lambda;</em>) calculando la diferencia entre posiciones de resonancia consecutivas (donde &Delta;<em>L</em> = <em>&lambda;</em>/2).</li>
+        <li>Calcular la velocidad del sonido (<em>v</em>) mediante la relaci&oacute;n <em>v = f &middot; &lambda;</em>, promediando los valores obtenidos para minimizar el error aleatorio.</li>
+        <li>Contrastar el resultado experimental con el valor te&oacute;rico de referencia, ajustado seg&uacute;n la temperatura ambiente reportada por los sensores.</li>
+    </ol>
+</div>
+
+       
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript">
+$(function () {
+  var primerIngresoPracticas = true;
+  $('.js-labrem-tab').on('click', function (event) {
+    event.preventDefault();
+    var target = $(this).data('target');
+    $('.js-labrem-tab').parent().removeClass('active');
+    $(this).parent().addClass('active');
+    $('.labrem-tab-panel').removeClass('active');
+    $('#' + target).addClass('active');
+
+    if (target === 'tab-practicas' && primerIngresoPracticas) {
+      primerIngresoPracticas = false;
+      $('#actualizaFondo').trigger('click');
+    }
+  });
+});
+</script>
+
+<div style="clear: both"></div>
+<!-- Site footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="row">
+          <div class="col-sm-12 col-md-6">
+            <p class="text-justify">LEVA <i>FIUBA </i> Facultad de Ingenier&iacute;a de la Universidad de Buenos Aires<br>Av. Paseo Col&oacute;n 850 - C1063ACV - Buenos Aires - Argentina<br>
+            Conctacto: leva@fi.uba.ar</a>&nbsp;<br>
+            Teléfono: (+54-11) 528-50804</a>&nbsp;<br>
+             </p><a href="/"><img alt="Logo" src="https://nucleo.labremotos.fi.uba.ar/img/logo_nuevo_fiuba.png" style= "width:200px; height: auto;"</a>
+          </div>
+
+          <div class="col-xs-6 col-md-3">
+            
+          </div>
+
+          <div class="col-xs-6 col-md-3">
+            
+          </div>
+        </div>
+        <hr>
+      </div>
+      <div class="container">
+        <div class="row">
+          <div class="col-md-8 col-sm-6 col-xs-12">
+            <p class="copyright-text">Copyright &copy; 2026 Todos los derechos reservados
+         <a href="#">LEVA</a>.
+            </p>
+          </div>
+
+          <div class="col-md-4 col-sm-6 col-xs-12">
+            
+          </div>
+        </div>
+      </div>
+</footer>
+
+
+
+<!--
+<div id="bottom-wrapper" class="wrapper">
+  <div class="region region-bottom">
+    <div id="block-block-1" class="block block-block first last odd">
+
+      
+  <p>Facultad de Ingenier a de la Universidad de Buenos Aires<br>
+Av. Paseo Col n 850 - C1063ACV - Buenos Aires - Argentina<br>
+Tel.: +54 (11) 4343-0968 / 4343-2775 / 528-50401 <br>
+<a href="mailto:prensa@fi.uba.ar">prensa@fi.uba.ar</a><br>
+Website desarrollado por Comunicaci n Institucional / Decanato<br>
+Todos los derechos reservados</p><a href="/"><img alt="Logo" src="img/logoBlanco_footer.png" /></a>
+</div>
+  </div>
+</div>
+-->
+
+
+<script src="http://cead-labremotos.fi.uba.ar/perillas/portapapeles/dist/clipboard.min.js"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.0/js/bootstrap.min.js"></script>
+<script src="https://gitcdn.github.io/bootstrap-toggle/2.2.2/js/bootstrap-toggle.min.js"></script>
+<!--
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+<script type="text/javascript" src="http://cead-labremotos.fi.uba.ar/perilla/js/botonera.js"></script>
+-->
+
+
+<script>
+(function() {
+    var laserEncendido = false;
+    var progresoLaser = 0; 
+
+    function iniciarSimulacion() {
+        var cPatron = document.getElementById("canvasPatron");
+        var cEsquema = document.getElementById("canvasEsquema");
+        var cGrafico = document.getElementById("canvasGrafico");
+        if (!cPatron || !cEsquema || !cGrafico) return;
+
+        var ctxP = cPatron.getContext("2d");
+        var ctxE = cEsquema.getContext("2d");
+        var ctxG = cGrafico.getContext("2d");
+        
+        var btnLaser = document.getElementById("btn_laser");
+        var selectRed = document.getElementById("sim_red");
+        var inputRot = document.getElementById("sim_rot");
+
+        btnLaser.onclick = function() {
+            laserEncendido = !laserEncendido;
+            if (!laserEncendido) progresoLaser = 0; 
+            this.innerText = laserEncendido ? "APAGAR LÁSER" : "ENCENDER LÁSER";
+            this.style.background = laserEncendido ? "#991b1b" : "#334155";
+        };
+
+        selectRed.onchange = function() {
+            if (laserEncendido) { progresoLaser = 0; }
+        };
+
+        function dibujar() {
+            ctxP.clearRect(0, 0, cPatron.width, cPatron.height);
+            ctxE.clearRect(0, 0, cEsquema.width, cEsquema.height);
+            ctxG.clearRect(0, 0, cGrafico.width, cGrafico.height);
+
+            var redType = selectRed.value;
+            var d, b, N_slits, label_esquema;
+            var lambda = 650e-9; 
+            var D_real = 0.20;       
+            var anguloRot = (parseFloat(inputRot.value) * Math.PI) / 180;
+
+            // Configuración de Física Real
+            if (redType === "C1") {
+                d = 0.001; b = d / 5; N_slits = 1; label_esquema = "C1";
+            } else if (redType === "C2") {
+                d = (1 / 200) * 1e-3; b = d / 3; N_slits = 5; label_esquema = "C2";
+            } else if (redType === "C3") {
+                d = (1 / 100) * 1e-3; b = d / 7; N_slits = 13; label_esquema = "C3";
+            }
+
+            // --- ESQUEMA LATERAL ---
+            var xL = 60, xR = 250, xS = 640, yM = 100; // yM centrado en canvas de 200
+            
+            // A. Láser
+            ctxE.fillStyle = "#334155"; ctxE.fillRect(xL-40, yM-15, 60, 30);
+            ctxE.strokeStyle = "#475569"; ctxE.lineWidth = 1.5; ctxE.strokeRect(xL-40, yM-15, 60, 30);
+            ctxE.fillStyle = "#64748b"; ctxE.fillRect(xL+20, yM-5, 5, 10);
+            ctxE.fillStyle = "#94a3b8"; ctxE.font = "bold 11px Arial"; ctxE.textAlign = "center";
+            ctxE.fillText("Láser", xL-10, yM+35);
+
+            // B. Red (Cuadrado gris con margen de 0.5cm)
+            var redActivaSide = 30; 
+            var soporteSide = redActivaSide + 36; // 36px equivale aprox a 1cm (0.5cm por lado)
+            ctxE.fillStyle = "#334155"; ctxE.strokeStyle = "#475569";
+            ctxE.fillRect(xR-(soporteSide/2), yM-(soporteSide/2), soporteSide, soporteSide);
+            ctxE.strokeRect(xR-(soporteSide/2), yM-(soporteSide/2), soporteSide, soporteSide);
+            
+            ctxE.fillStyle = "#0f172a"; ctxE.strokeStyle = "#94a3b8";
+            ctxE.fillRect(xR-(redActivaSide/2), yM-(redActivaSide/2), redActivaSide, redActivaSide);
+            ctxE.strokeRect(xR-(redActivaSide/2), yM-(redActivaSide/2), redActivaSide, redActivaSide);
+            
+            ctxE.strokeStyle = "rgba(148, 163, 184, 0.4)";
+            if (redType !== "C1") {
+                var paso = (redType === "C3") ? 3 : 6;
+                for (var sx = -redActivaSide/2 + 3; sx < redActivaSide/2; sx += paso) {
+                    ctxE.beginPath(); ctxE.moveTo(xR+sx, yM-redActivaSide/2+3); ctxE.lineTo(xR+sx, yM+redActivaSide/2-3); ctxE.stroke();
+                }
+            }
+            ctxE.fillStyle = "#94a3b8"; ctxE.fillText("Red de difracción ("+label_esquema+")", xR, yM+soporteSide/2+20);
+
+            // C. Sensor CIS (Blanco y Largo)
+            var sensorW = 26; var sensorH = 160; 
+            ctxE.fillStyle = "#ffffff"; ctxE.fillRect(xS-(sensorW/2), yM-(sensorH/2), sensorW, sensorH);
+            ctxE.strokeStyle = "#cbd5e1"; ctxE.strokeRect(xS-(sensorW/2), yM-(sensorH/2), sensorW, sensorH);
+            ctxE.fillStyle = "#94a3b8"; ctxE.fillText("Sensor cis", xS, yM+sensorH/2+20);
+
+            // D. Trayectorias
+            if (laserEncendido) {
+                if (progresoLaser < 1) progresoLaser += 0.02; 
+                
+                // Rayo Incidente
+                var reachR = xL + 25 + (xR - (soporteSide/2) - (xL+25)) * Math.min(1, progresoLaser * 2);
+                ctxE.shadowBlur = 10; ctxE.shadowColor = "#ef4444";
+                ctxE.strokeStyle = "#ef4444"; ctxE.lineWidth = 2;
+                ctxE.beginPath(); ctxE.moveTo(xL+25, yM); ctxE.lineTo(reachR, yM); ctxE.stroke();
+
+                // Rayos Difractados (Escalados para entrar en el sensor)
+                if (progresoLaser > 0.5) {
+                    var pDiff = (progresoLaser - 0.5) * 2;
+                    var max_m_esq = (redType === "C3") ? 6 : (redType === "C2" ? 2 : 0);
+                    
+                    // Factor de escala visual para que m=6 entre en el sensor de 160px
+                    var escalaVisual = 110; 
+
+                    for (var m = -max_m_esq; m <= max_m_esq; m++) {
+                        var sinTheta = (m * lambda) / d;
+                        var yF = yM + (m * (escalaVisual / (redType === "C3" ? 6 : 2.5)));
+                        
+                        var xCurr = xR + (soporteSide/2) + (xS - (sensorW/2) - (xR+(soporteSide/2))) * pDiff;
+                        var yCurr = yM + (yF - yM) * pDiff;
+
+                        ctxE.beginPath(); 
+                        ctxE.strokeStyle = "rgba(239, 68, 68, " + (m==0 ? 0.8 : 0.4) + ")";
+                        ctxE.moveTo(xR+(soporteSide/2), yM); ctxE.lineTo(xCurr, yCurr); ctxE.stroke();
+                        
+                        if (pDiff >= 1 && yF > yM-sensorH/2 && yF < yM+sensorH/2) {
+                            ctxE.fillStyle = "#ef4444"; ctxE.beginPath(); ctxE.arc(xS-(sensorW/2), yF, 2.5, 0, Math.PI*2); ctxE.fill();
+                        }
+                    }
+                }
+                ctxE.shadowBlur = 0;
+            }
+
+            // --- VISTA DE CÁMARA (FRONTAL) ---
+            if (laserEncendido && progresoLaser >= 1) {
+                ctxP.save(); ctxP.translate(350, 50); ctxP.rotate(anguloRot);
+                var max_m_cam = (redType === "C3") ? 6 : (redType === "C2" ? 2 : 0);
+                for (var m = -max_m_cam; m <= max_m_cam; m++) {
+                    var sinT = (m * lambda) / d;
+                    var xP = (D_real * Math.tan(Math.asin(sinT))) / 0.0001;
+                    var alp = (Math.PI * b * sinT) / lambda;
+                    var intensity = Math.pow(Math.sin(alp)/alp, 2) || 1;
+                    ctxP.shadowBlur = 8 * intensity; ctxP.shadowColor = "red";
+                    ctxP.fillStyle = "rgba(239, 68, 68, " + intensity + ")";
+                    ctxP.beginPath(); ctxP.arc(xP, 0, 4, 0, Math.PI*2); ctxP.fill();
+                }
+                ctxP.restore();
+            }
+
+            // --- GRÁFICO CIS ---
+            if (laserEncendido && progresoLaser >= 1) {
+                ctxG.beginPath(); ctxG.strokeStyle = "#ef4444"; ctxG.lineWidth = 1.5;
+                for (var sX = 0; sX < 700; sX++) {
+                    var pX = sX - 350;
+                    var xRt = pX * Math.cos(anguloRot); 
+                    var yRt = pX * Math.sin(anguloRot); 
+                    var th = Math.atan((xRt * 0.0001) / D_real);
+                    var val = (Math.pow(Math.sin((Math.PI*b*Math.sin(th))/lambda)/((Math.PI*b*Math.sin(th))/lambda),2)||1) * (Math.pow(Math.sin(N_slits*(Math.PI*d*Math.sin(th))/lambda)/(N_slits*Math.sin((Math.PI*d*Math.sin(th))/lambda)),2)||1) * Math.exp(-Math.pow(yRt/6, 2));
+                    ctxG.lineTo(sX, 140 - (val * 120));
+                }
+                ctxG.stroke();
+            }
+            requestAnimationFrame(dibujar);
+        }
+        dibujar();
+    }
+    window.addEventListener("load", iniciarSimulacion);
+})();
+</script>
+
+
+<script>
+(function() {
+    var tRes = 0;
+    function iniciarSimulacion() {
+        var canvas = document.getElementById("canvasResonancia");
+        if (!canvas) return; 
+        var ctx = canvas.getContext("2d");
+        var inputFrec = document.getElementById("sim_frec");
+        var inputLargo = document.getElementById("sim_largo");
+
+        function dibujar() {
+            var f = parseFloat(inputFrec.value);
+            var L_cm = parseFloat(inputLargo.value);
+            document.getElementById("sim_frec_val").innerText = f;
+            document.getElementById("sim_largo_val").innerText = L_cm.toFixed(2);
+
+            var lambda_cm = (343.2 / f) * 100;
+            var factorRes = Math.pow(Math.abs(Math.cos(((2 * Math.PI) / lambda_cm) * L_cm)), 40); 
+            document.getElementById("vumetro_barra").style.width = (factorRes * 100) + "%";
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            var esc = 18; var yC = canvas.height / 2; var xO = 40; 
+            var xMaxTubo = xO + (34.5 * esc);
+            
+            // La tapa fija (Mic) está a la derecha
+            var xFixed = xMaxTubo;
+            // El pistón entra por la izquierda y define la longitud L desde la derecha
+            var xPiston = xFixed - (L_cm * esc);
+
+            // 1. Campo de Presión entre el Pistón y la Tapa Fija
+            if (factorRes > 0.01) {
+                for (var x = xPiston; x <= xFixed; x += 2) {
+                    var distDesdePiston = x - xPiston;
+                    var ampPresion = Math.cos(((2 * Math.PI) / (lambda_cm * esc)) * distDesdePiston);
+                    var opacidad = Math.abs(ampPresion * factorRes * Math.cos(tRes));
+                    ctx.fillStyle = "rgba(56, 189, 248, " + (opacidad * 0.4) + ")";
+                    ctx.fillRect(x, yC - 40, 2, 80);
+                }
+            }
+
+            // 2. Cinta Métrica (Invertida: 0 en la derecha/Mic)
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(xO, yC + 5, 34.5 * esc, 15);
+            ctx.fillStyle = "#38bdf8"; ctx.font = "9px monospace";
+            for(var i=0; i<=34; i++) {
+                var xTick = xFixed - (i * esc);
+                if (xTick >= xO) {
+                    ctx.fillRect(xTick, yC + 5, 1, 4);
+                    if(i % 5 == 0) {
+                        ctx.fillRect(xTick, yC + 5, 1, 7);
+                        ctx.textAlign = "center";
+                        ctx.fillText(i, xTick, yC + 22);
+                    }
+                }
+            }
+
+            // 3. Tubo de Acrílico
+            var grad = ctx.createLinearGradient(0, yC - 40, 0, yC + 40);
+            grad.addColorStop(0, "rgba(56, 189, 248, 0.1)");
+            grad.addColorStop(0.5, "rgba(56, 189, 248, 0)");
+            grad.addColorStop(1, "rgba(56, 189, 248, 0.1)");
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(xO, yC - 40, 34.5 * esc, 80);
+            ctx.fillStyle = grad;
+            ctx.fillRect(xO, yC - 40, 34.5 * esc, 80);
+
+            // 4. Pistón Móvil (Entrando por la izquierda)
+            ctx.fillStyle = "#94a3b8"; 
+            ctx.fillRect(xPiston, yC - 43, 14, 86); 
+            // Varilla del pistón hacia la izquierda
+            ctx.fillRect(xO - 20, yC - 2, xPiston - (xO - 20), 4);
+
+            // 5. Micrófono Fijo (Derecha)
+            ctx.fillStyle = "#ef4444"; 
+            ctx.beginPath(); 
+            ctx.arc(xFixed - 5, yC, 6, 0, Math.PI * 2); 
+            ctx.fill();
+            ctx.strokeStyle = "#fff"; 
+            ctx.lineWidth = 1.5; 
+            ctx.stroke();
+            
+            ctx.fillStyle = "#f8fafc"; 
+            ctx.font = "bold 10px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("MIC", xFixed - 5, yC - 15);
+
+            tRes += 0.12;
+            requestAnimationFrame(dibujar);
+        }
+        dibujar();
+    }
+    window.addEventListener("load", iniciarSimulacion);
+})();
+</script>
+
+
+
+</body></html>";
